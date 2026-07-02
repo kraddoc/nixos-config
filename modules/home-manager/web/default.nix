@@ -4,5 +4,6 @@
   imports = [
     ./zen/default.nix
     ./messengers/default.nix
+    ./torrent.nix
   ];
 }
