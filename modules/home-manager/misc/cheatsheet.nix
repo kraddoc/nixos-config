@@ -10,7 +10,7 @@
       ## Git Commands
       - `gacp "message"`   : Add all, commit, and push
       - `gac "message"`    : Add all and commit (no push)
-      - `gs`               : Git statu
+      - `gst`               : Git status
       
       ## Terminal
       - `za`               : Start/attach to zellij session
