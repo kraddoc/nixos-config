@@ -4,6 +4,7 @@
   imports = [
     ./users/nergal.nix
     ./home-manager.nix
+    ./user-directories.nix
 
     ./graphics/default.nix
     ./cli/default.nix
