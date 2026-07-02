@@ -5,6 +5,6 @@
     ./package.nix
     ./autostart.nix
     ./categories.nix
-    ./settings.nix
+    ./config.nix
   ];
 }
