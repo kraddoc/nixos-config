@@ -28,9 +28,9 @@ let
 
     # -------- Audio --------
     Audio = mkCategory userDirs.music;
-    "audiobooks" = mkCategory "";
-    "music" = mkCategory "";
-    "podcasts" = mkCategory "";
+    "Audio/Audiobooks" = mkCategory "";
+    "Audio/Music" = mkCategory "";
+    "Audio/Podcasts" = mkCategory "";
 
     # -------- Games --------
     Games = mkCategory extra.XDG_GAMES_DIR;
@@ -45,10 +45,6 @@ let
     "Literature/Fiction" = mkCategory "";
     "Literature/Magazines" = mkCategory "";
     "Literature/Manga" = mkCategory "";
-
-    # -------- Software --------
-    Software = mkCategory extra.XDG_SOFTWARE_DIRE;   # note: you spelled it "XDG_SOFTWARE_DIRE"
-    # If you want to fix the typo, change the key in user-directories.nix to XDG_SOFTWARE_DIR
 
     # -------- Video --------
     Video = mkCategory userDirs.videos;
