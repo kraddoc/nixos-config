@@ -68,7 +68,7 @@
       # Screenshots
       screenshot-format = "png";
       screenshot-template = "%f-%wH.%wM.%wS-#%#00n";
-      screenshot-directory = "${config.xdg.userDirs.extraConfig.SYS_FLAKE}/mpv";
+      screenshot-directory = "${config.xdg.userDirs.extraConfig.SCREENSHOTS}/mpv";
       
       # OSD and interface
       osd-level = 1;

@@ -1,7 +1,6 @@
 { config, pkgs, lib, ... }:
 
 let
-  # Alias for convenience
   userDirs = config.xdg.userDirs;
   extra = userDirs.extraConfig;
 
@@ -15,50 +14,67 @@ let
     share_limit_action = "Default";
   };
 
-  # Category hierarchy – paths come from xdg.userDirs
-  categories = {
-    # -------- Assets --------
-    Assets = mkCategory userDirs.pictures;
-    "Assets/3D-Models" = mkCategory "";
-    "Assets/Cliparts" = mkCategory "";
-    "Assets/Fonts" = mkCategory "";
-    "Assets/Plugins" = mkCategory "";
-    "Assets/Stock-Photos" = mkCategory "";
-    "Assets/Wallpapers" = mkCategory "";
+  # All category names (as they appear in the sidebar)
+  categoryNames = [
+    "Assets"
+    "Assets/3D-Models"
+    "Assets/Cliparts"
+    "Assets/Fonts"
+    "Assets/Plugins"
+    "Assets/Stock-Photos"
+    "Assets/Wallpapers"
 
-    # -------- Audio --------
-    Audio = mkCategory userDirs.music;
-    "Audio/Audiobooks" = mkCategory "";
-    "Audio/Music" = mkCategory "";
-    "Audio/Podcasts" = mkCategory "";
+    "Audio"
+    "Audio/Audiobooks"
+    "Audio/Music"
+    "Audio/Podcasts"
 
-    # -------- Games --------
-    Games = mkCategory extra.XDG_GAMES_DIR;
-    "Games/Native" = mkCategory "";
-    "Games/ROMs" = mkCategory "";
-    "Games/Windows" = mkCategory "";
+    "Games"
+    "Games/Native"
+    "Games/ROMs"
+    "Games/Windows"
 
-    # -------- Literature --------
-    Literature = mkCategory extra.XDG_LITERATURE_DIR;
-    "Literature/Academic" = mkCategory "";
-    "Literature/Comics" = mkCategory "";
-    "Literature/Fiction" = mkCategory "";
-    "Literature/Magazines" = mkCategory "";
-    "Literature/Manga" = mkCategory "";
+    "Literature"
+    "Literature/Academic"
+    "Literature/Comics"
+    "Literature/Fiction"
+    "Literature/Magazines"
+    "Literature/Manga"
 
-    # -------- Video --------
-    Video = mkCategory userDirs.videos;
-    "Video/Anime" = mkCategory "";
-    "Video/Anime-Movies" = mkCategory "";
-    "Video/Cartoons" = mkCategory "";
-    "Video/Documentaries" = mkCategory "";
-    "Video/Educational" = mkCategory "";
-    "Video/Movies" = mkCategory "";
-    "Video/TV-Shows" = mkCategory "";
+    "Software"
+
+    "Video"
+    "Video/Anime"
+    "Video/Anime-Movies"
+    "Video/Cartoons"
+    "Video/Documentaries"
+    "Video/Educational"
+    "Video/Movies"
+    "Video/TV-Shows"
+  ];
+
+  # Map top‑level category → XDG base directory
+  topLevelBase = {
+    Assets    = userDirs.pictures;
+    Audio     = userDirs.music;
+    Games     = extra.GAMES;
+    Literature = extra.LITERATURE;
+    Software  = extra.SOFTWARE;
+    Video     = userDirs.videos;
   };
+
+  # Build a category entry: name → JSON object
+  makeCategory = name:
+    let
+      top = lib.head (lib.splitString "/" name);
+      base = topLevelBase.${top} or (throw "Unknown top-level category: ${top}");
+      relative = lib.toLower name;  # e.g. "assets/3d-models"
+    in
+      { name = name; value = mkCategory "${base}/${relative}"; };
 
 in
 {
-  # Write the JSON file declaratively
-  xdg.configFile."qBittorrent/categories.json".text = builtins.toJSON categories;
+  # Write the JSON file
+  xdg.configFile."qBittorrent/categories.json".text =
+    builtins.toJSON (builtins.listToAttrs (map makeCategory categoryNames));
 }
