@@ -3,5 +3,6 @@
 {
   imports = [
     ./mpv.nix
+    ./swayimg/default.nix
   ];
 }
