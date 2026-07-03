@@ -200,6 +200,7 @@
       "hcaptcha.com"
       "vimjoyer.com"
       "gelbooru.com"
+      "nyaa.si"
     ];
   };
 }
