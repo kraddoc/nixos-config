@@ -6,7 +6,6 @@
     ./home-manager.nix
     ./user-directories.nix
 
-    ./graphics/default.nix
     ./cli/default.nix
     ./shell/default.nix
     ./terminal/default.nix

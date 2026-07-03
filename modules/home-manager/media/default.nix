@@ -4,6 +4,7 @@
   imports = [
     ./mpv.nix
     #./swayimg.nix
-    ./qimgv.nix
+    #./qimgv.nix
+    ./gimp.nix
   ];
 }
