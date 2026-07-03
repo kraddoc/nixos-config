@@ -54,12 +54,12 @@ in
   
     # System-wide environment
   environment.variables = {
-    # Catch-all for compilers and generic temp
+    # Temps
     TMPDIR = "/workspace/build/tmp";
-    TMP = "/workspace/build/tmp";   # some tools check this
+    TMP = "/workspace/build/tmp";
     TEMP = "/workspace/build/tmp";
     
-    # Nix sandbox (already set, but keep here for visibility)
+    # Nix sandbox
     NIX_BUILD_TOP = "/workspace/build/nix-sandbox";
     
     # ---- AI & ML ----
