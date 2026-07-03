@@ -3,6 +3,7 @@
 {
   imports = [
     ./mpv.nix
-    ./swayimg.nix
+    #./swayimg.nix
+    ./qimgv.nix
   ];
 }
