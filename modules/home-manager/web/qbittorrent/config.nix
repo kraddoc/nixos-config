@@ -53,6 +53,9 @@ in
     Advanced\TrayIconStyle=MonoDark
     Advanced\useSystemIconTheme=true
 
+    [GUI]
+    StartUpWindowState=Hidden
+
     [Core]
     AutoDeleteAddedTorrentFile=IfAdded
 
