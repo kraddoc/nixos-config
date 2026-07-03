@@ -16,6 +16,7 @@ in
   # Ensure subdirectories exist with correct permissions
   systemd.tmpfiles.rules = [
     "R /workspace/build/tmp - - - - 0"
+    "R /workspace/build/nix-sandbox - - - - 0"
     
     "Z /workspace 0755 root root - -"
     
