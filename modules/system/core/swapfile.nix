@@ -7,6 +7,6 @@
   }];
   
   boot.zswap = { # see https://wiki.nixos.org/wiki/Swap#Zswap_swap_cache
-    enable = true; 
+    enable = true;
   };
 }
