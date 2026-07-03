@@ -56,7 +56,7 @@ let
 
   # Map top‑level category → XDG base directory
   topLevelBase = {
-    Assets    = userDirs.pictures;
+    Assets    = "${userDirs.pictures}/assets";
     Audio     = userDirs.music;
     Games     = extra.GAMES;
     Literature = extra.LITERATURE;
@@ -67,11 +67,16 @@ let
   # Build a category entry: name → JSON object
   makeCategory = name:
     let
-      top = lib.head (lib.splitString "/" name);
+      parts = lib.splitString "/" name;
+      top = lib.head parts;
+      rest = lib.tail parts;          # everything after the first slash
       base = topLevelBase.${top} or (throw "Unknown top-level category: ${top}");
-      relative = lib.toLower name;  # e.g. "assets/3d-models"
+      # For top‑level categories: relative = "" → save_path is just the base.
+      # For sub‑categories: drop the top‑level part and lowercase the rest.
+      relative = if rest == [] then "" else lib.toLower (lib.concatStringsSep "/" rest);
+      savePath = if relative == "" then base else "${base}/${relative}";
     in
-      { name = name; value = mkCategory "${base}/${relative}"; };
+      { name = name; value = mkCategory savePath; };
 
 in
 {
