@@ -51,6 +51,7 @@ let
     "Video/Educational"
     "Video/Movies"
     "Video/TV-Shows"
+    "Video/NSFW"
   ];
 
   # Map top‑level category → XDG base directory
