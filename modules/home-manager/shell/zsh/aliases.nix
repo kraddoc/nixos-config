@@ -11,8 +11,8 @@
     za = "zattach";
     gst = "git status";
     ff = "fastfetch";
-    nxsw = "nh os switch";
-    nxupd = "nh os switch -u";
+    nxsw = "nh os switch --out-link /tmp/nh-result";
+    nxupd = "nh os switch --update --out-link /tmp/nh-result";
     nxcl = "nh clean all --keep 5";
     cd = "z";
     ".." = "z ..";
