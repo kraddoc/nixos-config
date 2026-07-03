@@ -6,7 +6,6 @@
     dysk # disk usage viewer
     dust # directory disk usage viewer
     sd # sed replacement
-    cowsay
   ];
   
   programs = {
