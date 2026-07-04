@@ -2,7 +2,7 @@
 
 {
   imports = [
-    ./zapret-discord-youtube.nix
+    #./zapret-discord-youtube.nix
     ./networking.nix
     ./firewall.nix
     ./amnezia.nix

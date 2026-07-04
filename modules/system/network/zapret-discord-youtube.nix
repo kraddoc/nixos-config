@@ -201,6 +201,8 @@
       "vimjoyer.com"
       "gelbooru.com"
       "nyaa.si"
+      "inv.nadeko.net"
+      "inv.zoomerville.com"
     ];
   };
 }
