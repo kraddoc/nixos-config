@@ -159,5 +159,3 @@ in
       services.zapret = (mkZapretConfig cfg.zapret-discord-youtube);
     };
 }
-
-

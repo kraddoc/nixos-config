@@ -48,7 +48,7 @@ in
 
   # Offload Nix build churn
   nix.settings.build-dir = "/workspace/build/nix-sandbox";
-
+  nix.settings.sandbox = true;
   # Enable periodic fstrim
   services.fstrim.enable = true;
   
