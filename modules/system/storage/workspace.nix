@@ -24,6 +24,7 @@ in
     "d /workspace/ai 0750 ${mainUser} ${mainGroup} - -"
     "d /workspace/ai/models 0750 ${mainUser} ${mainGroup} - -"
     "d /workspace/ai/checkpoints 0750 ${mainUser} ${mainGroup} - -"
+    "d /workspace/ai/ollama 2775 ${mainUser} ${mainGroup} - -"
     
     # Build zone
     "d /workspace/build 0755 ${mainUser} ${mainGroup} - -"
@@ -32,9 +33,7 @@ in
     "d /workspace/build/go 0750 ${mainUser} ${mainGroup} - -"
     
     # Nix sandbox root – must be writable by nixbld group
-    "d /workspace/build/nix-sandbox 2775 root nixbld - -"
-    
-    "d /workspace/ai/ollama 2775 ${mainUser} ${mainGroup} - -"
+    "d /workspace/build/nix-sandbox 0755 root root - -"
   
     "d /workspace/build/pip 0750 ${mainUser} ${mainGroup} - -"
     "d /workspace/build/pipenv 0750 ${mainUser} ${mainGroup} - -"
@@ -48,6 +47,7 @@ in
 
   # Offload Nix build churn
   nix.settings.build-dir = "/workspace/build/nix-sandbox";
+  
   nix.settings.sandbox = true;
   # Enable periodic fstrim
   services.fstrim.enable = true;

@@ -2,7 +2,7 @@
 
 {
   imports = [
-    #./zapret.nix
+    ./zapret.nix
     ./networking.nix
     ./firewall.nix
     ./amnezia.nix
