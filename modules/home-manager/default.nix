@@ -14,5 +14,6 @@
     ./tui/default.nix
     ./office/default.nix
     ./media/default.nix
+    ./gaming/default.nix
   ];
 }

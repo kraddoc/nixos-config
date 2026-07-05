@@ -48,6 +48,9 @@
         "boards.4chan.org"
         "4channel.org"
         "boards.4channel.org"
+        "nixos.org"
+        "jdpw.wowpic1.store"
+        "wowpic1.store"
       ];
     };
   };

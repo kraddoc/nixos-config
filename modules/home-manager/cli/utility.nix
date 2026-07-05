@@ -6,6 +6,7 @@
     dysk # disk usage viewer
     dust # directory disk usage viewer
     sd # sed replacement
+    ouch # tool for compressing and decompressing
   ];
   
   programs = {
