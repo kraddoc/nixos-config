@@ -42,7 +42,7 @@
         "x.com"
         "twimg.com"
         "abs.twimg.com"
-        "nexusmods.com
+        "nexusmods.com"
       ];
     };
   };
