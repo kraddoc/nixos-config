@@ -90,8 +90,6 @@ let
 in
 {
   options.programs.freetube = {
-    enable = mkEnableOption "declarative FreeTube profiles (subscriptions)";
-
     profiles = mkOption {
       type = types.listOf profileType;
       default = [];
