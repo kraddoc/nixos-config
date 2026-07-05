@@ -3,5 +3,6 @@
 {
   imports = [
     ./onlyoffice.nix
+    ./obsidian.nix
   ];
 }

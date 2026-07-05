@@ -43,6 +43,11 @@
         "twimg.com"
         "abs.twimg.com"
         "nexusmods.com"
+        "4chan.org"
+        "4cdn.org"
+        "boards.4chan.org"
+        "4channel.org"
+        "boards.4channel.org"
       ];
     };
   };
