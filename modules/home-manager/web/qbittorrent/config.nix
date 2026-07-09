@@ -25,8 +25,9 @@ in
     Session\GlobalUPSpeedLimit=7168
     Session\AlternativeGlobalDLSpeedLimit=4096
     Session\AlternativeGlobalUPSpeedLimit=4096
-    Session\MaxActiveDownloads=5
-    Session\MaxActiveUploads=5
+    Session\MaxActiveDownloads=20
+    Session\MaxActiveUploads=20
+    Session\MaxActiveTorrents=20
     Session\MaxConnections=1000
     Session\MaxConnectionsPerTorrent=250
     Session\MaxUploads=100

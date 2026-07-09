@@ -20,15 +20,15 @@
       bgColor   = "#7fbbb3";     # Everforest blue
       textColor = "#000000";
       subscriptions = [
-        { handle = "@DistroTube";    name = "DistroTube"; }
-        { handle = "@Computerphile"; name = "Computerphile"; }
-        { handle = "@NoBoilerplate"; name = "No Boilerplate"; }
-        { handle = "@vimjoyer";      name = "Vimjoyer"; }
-        { handle = "@brenpoly";      name = "brenpoly"; }
-        { handle = "@SebastianLague"; name = "Sebastian Lague"; }
+        { handle = "@DistroTube";      name = "DistroTube"; }
+        { handle = "@Computerphile";   name = "Computerphile"; }
+        { handle = "@NoBoilerplate";   name = "No Boilerplate"; }
+        { handle = "@vimjoyer";        name = "Vimjoyer"; }
+        { handle = "@brenpoly";        name = "brenpoly"; }
+        { handle = "@SebastianLague";  name = "Sebastian Lague"; }
         { handle = "@BreadOnPenguins"; name = "Bread on Penguins"; }
-        { handle = "@TsodingDaily";  name = "Tsoding Daily"; }
-        { handle = "@CoreDumpped";   name = "Core Dumped"; }
+        { handle = "@TsodingDaily";    name = "Tsoding Daily"; }
+        { handle = "@CoreDumpped";     name = "Core Dumped"; }
       ];
     }
 
@@ -39,18 +39,18 @@
       bgColor   = "#a7c080";     # Everforest green
       textColor = "#000000";
       subscriptions = [
-        { handle = "@NoclipDocs";      name = "/noclip"; }
-        { handle = "@connorconquers";  name = "Connor Conquers"; }
-        { handle = "@eurothug4000";    name = "eurothug4000"; }
-        { handle = "@GMTK";            name = "Game Maker's Toolkit"; }
-        { handle = "@JacobGeller";     name = "Jacob Geller"; }
+        { handle = "@NoclipDocs";        name = "/noclip"; }
+        { handle = "@connorconquers";    name = "Connor Conquers"; }
+        { handle = "@eurothug4000";      name = "eurothug4000"; }
+        { handle = "@GMTK";              name = "Game Maker's Toolkit"; }
+        { handle = "@JacobGeller";       name = "Jacob Geller"; }
         { handle = "@KatieAndCatburger"; name = "Katie and Catburger"; }
-        { handle = "@MandaloreGaming"; name = "MandaloreGaming"; }
-        { handle = "@RagnarRoxShow";   name = "RagnarRox"; }
-        { handle = "@SsethTzeentach";  name = "SsethTzeentach"; }
-        { handle = "@worm-girl";       name = "Worm Girl"; }
-        { handle = "@Sav-vid";         name = "Sav"; }
-        { handle = "@nocapsbb";        name = "nocaps"; }
+        { handle = "@MandaloreGaming";   name = "MandaloreGaming"; }
+        { handle = "@RagnarRoxShow";     name = "RagnarRox"; }
+        { handle = "@SsethTzeentach";    name = "SsethTzeentach"; }
+        { handle = "@worm-girl";         name = "Worm Girl"; }
+        { handle = "@Sav-vid";           name = "Sav"; }
+        { handle = "@nocapsbb";          name = "nocaps"; }
       ];
     }
 
@@ -100,6 +100,7 @@
       textColor = "#000000";
       subscriptions = [
         { handle = "@Rat_Knight"; name = "Rat Knight"; }
+        { handle = "@Donny-SoS";  name = "The Dondorian Times"; }
       ];
     }
     
@@ -110,10 +111,10 @@
       bgColor   = "#e69875";     # Everforest orange
       textColor = "#000000";
       subscriptions = [ 
-        { handle = "@boguekerbal"; name = "Bogue"; }
+        { handle = "@boguekerbal";      name = "Bogue"; }
         { handle = "@astroleonardoksp"; name = "Leonardo"; }
-        { handle = "@MattLowne"; name = "Matt Lowne"; }
-        { handle = "@glidingsprxy"; name = "glidingsprxy"; }
+        { handle = "@MattLowne";        name = "Matt Lowne"; }
+        { handle = "@glidingsprxy";     name = "glidingsprxy"; }
       ];
     }
 
@@ -192,7 +193,7 @@
       bgColor   = "#3b444b";     # Everforest bg2
       textColor = "#FFFFFF";
       subscriptions = [
-        { handle = "@mattrhodesart"; name = "Matt Rhodes"; }
+        { handle = "@mattrhodesart";  name = "Matt Rhodes"; }
         { handle = "@lilystheartist"; name = "LilyS"; }
       ];
     }
@@ -203,7 +204,7 @@
       name      = "Gamedev";
       bgColor   = "#343f44";     # Everforest bg1
       textColor = "#FFFFFF";
-      subscriptions = [ ];
+      subscriptions = [ { handle = "@MishMash95";  name = "MishMash"; } ];
     }
 
     # ---- /ck/ (bg0) ----

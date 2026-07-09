@@ -51,6 +51,12 @@
         "nixos.org"
         "jdpw.wowpic1.store"
         "wowpic1.store"
+        "spacedock.info"
+        "sarbian.com"
+        "ksp.sarbian.com"
+        "git.offworld.city"
+        "deviantart.com"
+        "rutracker.org"
       ];
     };
   };
