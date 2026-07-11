@@ -3,5 +3,6 @@
 {
   imports = [
     ./ckan.nix
+    ./hytale.nix
   ];
 }
