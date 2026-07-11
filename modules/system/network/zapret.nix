@@ -57,6 +57,7 @@
         "git.offworld.city"
         "deviantart.com"
         "rutracker.org"
+        "mtpro.xyz"
       ];
     };
   };
