@@ -58,6 +58,7 @@
         "deviantart.com"
         "rutracker.org"
         "mtpro.xyz"
+        "capycraft.io"
       ];
     };
   };

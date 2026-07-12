@@ -153,6 +153,9 @@
         { handle = "@Wifies";          name = "Wifies"; }
         { handle = "@Farcr-NML";       name = "Farcr"; }
         { handle = "@Hecco56";         name = "Hecco"; }
+        { handle = "@halfwaygaming";   name = "Halfway Gaming"; }
+        { handle = "@RenlyBuilds";     name = "Renly"; }
+        { handle = "@TinyCraft";       name = "TinyCraft"; }
       ];
     }
 

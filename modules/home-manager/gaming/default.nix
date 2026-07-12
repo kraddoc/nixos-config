@@ -5,5 +5,6 @@
     ./ckan.nix
     ./hytale.nix
     ./prism.nix
+    ./proton.nix
   ];
 }

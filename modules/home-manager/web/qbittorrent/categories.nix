@@ -33,6 +33,8 @@ let
     "Games/Native"
     "Games/ROMs"
     "Games/Windows"
+    "Games/Repacks"
+    "Games/Mods"
 
     "Literature"
     "Literature/Academic"
