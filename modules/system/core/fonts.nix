@@ -8,5 +8,9 @@
     corefonts
     vista-fonts
     nerd-fonts.jetbrains-mono
+    ia-writer-duospace
+    atkinson-hyperlegible-next
+    lora
+    lexend
   ];
 }

@@ -59,10 +59,11 @@
       audio-channels = "stereo";
       volume = 100;
       volume-max = 150;
+      alang = "jp,ja-JP,jpn,en,eng,en-US,ru,rus";
       
       # Subtitles
       sub-auto = "fuzzy";
-      sub-file-paths = "subs";
+      sub-file-paths =  "ass:srt:sub:Sub:Subs:Subtitles:subs:subtitles:ENG";
       slang = "en,eng,ru,rus";
       
       # Screenshots
