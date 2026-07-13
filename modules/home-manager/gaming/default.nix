@@ -3,7 +3,7 @@
 {
   imports = [
     ./ckan.nix
-    ./hytale.nix
+    #./hytale.nix
     ./prism.nix
     ./proton.nix
   ];
