@@ -9,11 +9,11 @@
       "--dpi-desync-ttl=1"
       "--dpi-desync-autottl=2"
     ];
-    updPorts = [
+    udpPorts = [
       "50000:50099"
       "1234"
     ];
-    updSupport = false;
+    udpSupport = false;
     whitelist = [
       "rutracker.org"
     ];
