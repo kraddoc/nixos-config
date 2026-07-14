@@ -6,8 +6,9 @@
   my.zapret = {
     enable = true;
     zapret-discord-youtube = {
-      version = "1.9.9c";
-      hash = "sha256-P+t0M9nJW9I99ZDX9M3LUFGv2vVScF1A6BdjQVXcKNE=";
+      version = "1.9.9d";
+      #TODO: migrate back to github
+      hash = "sha256-8hNSwkVREf+16npV4mYnaNeyb9MGicxwSN9TZnZ9E1A=";
       batFileName = "general (ALT11).bat";
       #  general (ALT).bat
       #  general (ALT10).bat
