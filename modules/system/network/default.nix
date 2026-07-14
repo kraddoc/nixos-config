@@ -7,6 +7,4 @@
     ./firewall.nix
     ./amnezia.nix
   ];
-  
-  services.zapret.enable = true;
 }
