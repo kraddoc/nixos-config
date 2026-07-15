@@ -218,6 +218,7 @@
       textColor = "#FFFFFF";
       subscriptions = [
         { handle = "@IanKyo";          name = "Ian Fujimoto"; }
+        { handle = "@andy_cooks";      name = "Andy Cooks"; }
         { handle = "@aragusea";        name = "Adam Ragusea"; }
         { handle = "@cooking_haru";    name = "쿠킹하루 Cooking Haru :)"; }
         { handle = "@kindladykitchen"; name = "따뜻한 여사 kind lady"; }

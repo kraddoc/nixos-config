@@ -9,7 +9,7 @@
       version = "1.9.9d";
       #TODO: migrate back to github
       hash = "sha256-8hNSwkVREf+16npV4mYnaNeyb9MGicxwSN9TZnZ9E1A=";
-      batFileName = "general (ALT11).bat";
+      batFileName = "general (ALT).bat";
       #  general (ALT).bat
       #  general (ALT10).bat
       #  general (ALT11).bat
@@ -60,6 +60,10 @@
         "rutracker.org"
         "mtpro.xyz"
         "capycraft.io"
+        "invidious.perennialte.ch"
+        "flathub.org"
+        "bases-toolbox.vercel.app"
+        "ggpht.com"
       ];
     };
   };
