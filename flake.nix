@@ -22,10 +22,9 @@
       url = "github:notashelf/nvf";
       inputs.nixpkgs.follows = "nixpkgs";
     };
-    nix-flatpak.url = "github:gmodena/nix-flatpak/?ref=latest";
   };
 
-  outputs = inputs@{ flake-parts, home-manager, zen-browser, nvf,  nix-flatpak, ... }:
+  outputs = inputs@{ flake-parts, home-manager, zen-browser, nvf, ... }:
     flake-parts.lib.mkFlake { inherit inputs; } {
       systems = [ "x86_64-linux" ];
       imports = [
