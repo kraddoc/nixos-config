@@ -6,5 +6,7 @@
     #./hytale.nix
     ./prism.nix
     ./proton.nix
+    #./retroarch.nix
+    ./mgba.nix
   ];
 }
