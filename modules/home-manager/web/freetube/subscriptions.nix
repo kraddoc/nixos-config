@@ -223,6 +223,8 @@
         { handle = "@aragusea";        name = "Adam Ragusea"; }
         { handle = "@cooking_haru";    name = "쿠킹하루 Cooking Haru :)"; }
         { handle = "@kindladykitchen"; name = "따뜻한 여사 kind lady"; }
+        { handle = "@TastingHistory";  name = "Tasting History with Max Miller"; }
+        { handle = "@TheMediterraneanDish"; name = "The Mediterranean Dish"; }
       ];
     }
   ];
