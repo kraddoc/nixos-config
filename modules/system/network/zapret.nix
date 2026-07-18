@@ -68,6 +68,7 @@
         "sourceforge.net"
         "community.obsidian.md"
         "uquiz.com"
+        "cache.nixos.org"
       ];
     };
   };

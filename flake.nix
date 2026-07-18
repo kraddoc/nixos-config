@@ -22,9 +22,10 @@
       url = "github:notashelf/nvf";
       inputs.nixpkgs.follows = "nixpkgs";
     };
+    hytale-launcher.url = "github:JPyke3/hytale-launcher-nix";
   };
 
-  outputs = inputs@{ flake-parts, home-manager, zen-browser, nvf, ... }:
+  outputs = inputs@{ flake-parts, home-manager, zen-browser, nvf, hytale-launcher, ... }:
     flake-parts.lib.mkFlake { inherit inputs; } {
       systems = [ "x86_64-linux" ];
       imports = [
