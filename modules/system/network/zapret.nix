@@ -69,6 +69,7 @@
         "community.obsidian.md"
         "uquiz.com"
         "cache.nixos.org"
+        "curseforge.com"
       ];
     };
   };
