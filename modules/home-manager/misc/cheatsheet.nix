@@ -38,6 +38,7 @@
       - `sd`               : sed alternative
       - `fd`               : find alternative
       - `tldr`             : simpler man using tealdeer
+      - `ouch`             : archive decompressor
       
       ## Terminal Hotkeys
       - `Ctrl+R`               : history substring search

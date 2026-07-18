@@ -64,6 +64,10 @@
         "flathub.org"
         "bases-toolbox.vercel.app"
         "ggpht.com"
+        "mangadex.org"
+        "sourceforge.net"
+        "community.obsidian.md"
+        "uquiz.com"
       ];
     };
   };

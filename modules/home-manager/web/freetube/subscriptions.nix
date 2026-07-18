@@ -29,6 +29,7 @@
         { handle = "@BreadOnPenguins"; name = "Bread on Penguins"; }
         { handle = "@TsodingDaily";    name = "Tsoding Daily"; }
         { handle = "@CoreDumpped";     name = "Core Dumped"; }
+        { handle = "@visualkernel";     name = "Visual Kernel"; }
       ];
     }
 
