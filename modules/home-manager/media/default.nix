@@ -6,5 +6,6 @@
     #./swayimg.nix
     #./qimgv.nix
     ./gimp.nix
+    ./spotify.nix
   ];
 }

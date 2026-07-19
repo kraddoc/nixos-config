@@ -70,6 +70,8 @@
         "uquiz.com"
         "cache.nixos.org"
         "curseforge.com"
+        "media.forgecdn.net"
+        "batcave.biz"
       ];
     };
   };
