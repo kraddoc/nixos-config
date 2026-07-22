@@ -23,9 +23,10 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
     hytale-launcher.url = "github:JPyke3/hytale-launcher-nix";
+    spicetify-nix.url = "github:Gerg-L/spicetify-nix";
   };
 
-  outputs = inputs@{ flake-parts, home-manager, zen-browser, nvf, hytale-launcher, ... }:
+  outputs = inputs@{ flake-parts, home-manager, zen-browser, nvf, hytale-launcher, spicetify-nix, ... }:
     flake-parts.lib.mkFlake { inherit inputs; } {
       systems = [ "x86_64-linux" ];
       imports = [

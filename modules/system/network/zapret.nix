@@ -69,9 +69,13 @@
         "community.obsidian.md"
         "uquiz.com"
         "cache.nixos.org"
+        "nixos.org"
+        "releases.nixos.org"
         "curseforge.com"
         "media.forgecdn.net"
         "batcave.biz"
+        "modrinth.com"
+        "fontspace.com"
       ];
     };
   };
