@@ -4,7 +4,7 @@
   programs.freetube.settings = {
     backendFallback = true;
     barColor = true;
-    baseTheme = "everforestDarkHard";
+    baseTheme = "light";
     blurThumbnails = false;
     checkForUpdates = false;
     defaultAutoplayInterruptionIntervalHours = 3;
@@ -40,12 +40,12 @@
     hideUpcomingPremieres = true;
     hideUploader = false;
     hideVideoViews = true;
-    mainColor = "EverforestDarkGreen";
+    mainColor = "EverforestDarkYellow";
     onlyShowLatestFromChannel = false;
     screenshotAskPath = false;
     screenshotFilenamePattern = "%Y%M%D-%H%N%S %i";
     screenshotFolderPath = "/home/nergal/pictures/screenshots/freetube";
-    secColor = "EverforestDarkGreen";
+    secColor = "EverforestLightGreen";
     settingsSectionSortEnabled = false;
     showDistractionFreeTitles = true;
     showFamilyFriendlyOnly = false;

@@ -227,5 +227,19 @@
         { handle = "@TheMediterraneanDish"; name = "The Mediterranean Dish"; }
       ];
     }
+    
+    # ---- /fit/ (bg4) ----
+    {
+      _id       = "ft";
+      name      = "Fitness";
+      bgColor   = "#5c6a72";     # Everforest bg4
+      textColor = "#FFFFFF";
+      subscriptions = [
+        { handle = "@calisthenicsnerd";       name = "Kevin Zhang"; }
+        { handle = "@HybridCalisthenics";     name = "Hybrid Calisthenics"; }
+        { handle = "@colinmurrayYT";          name = "Colin Murray"; }
+        { handle = "@JeremyEthier";           name = "Jeremy Ethier"; }
+      ];
+    }
   ];
 }

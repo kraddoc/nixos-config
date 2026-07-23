@@ -58,6 +58,7 @@
         "git.offworld.city"
         "deviantart.com"
         "rutracker.org"
+        "rutracker.cc"
         "mtpro.xyz"
         "capycraft.io"
         "invidious.perennialte.ch"
