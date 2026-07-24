@@ -6,10 +6,9 @@
   my.zapret = {
     enable = true;
     zapret-discord-youtube = {
-      version = "1.9.9d";
-      #TODO: migrate back to github
-      hash = "sha256-8hNSwkVREf+16npV4mYnaNeyb9MGicxwSN9TZnZ9E1A=";
-      batFileName = "general (ALT).bat";
+      version = "1.10.0";
+      hash = "sha256-Lf7oloMkMziQRzyE/nw16J1/hAxSuRG5ioZb7UbLRUo=";
+      batFileName = "general (EXP).bat";
       #  general (ALT).bat
       #  general (ALT10).bat
       #  general (ALT11).bat
@@ -29,6 +28,7 @@
       #  general (SIMPLE FAKE ALT).bat
       #  general (SIMPLE FAKE ALT2).bat
       #  general (SIMPLE FAKE).bat
+      #  general (EXP).bat
       extraListGeneral = [ 
         "cache.nixos-cuda.org"
         "nhentai.net"
@@ -77,6 +77,7 @@
         "batcave.biz"
         "modrinth.com"
         "fontspace.com"
+        "liamrosen.com"
       ];
     };
   };

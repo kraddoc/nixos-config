@@ -15,5 +15,6 @@
     ./office/default.nix
     ./media/default.nix
     ./gaming/default.nix
+    ./development/default.nix
   ];
 }

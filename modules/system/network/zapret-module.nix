@@ -61,10 +61,11 @@ in
           extraListGoogle,
         }:
         let
-          src = pkgs.fetchzip {
-            url = "https://sourceforge.net/projects/flowseal.mirror/files/1.9.9d/1.9.9d%20source%20code.zip";
-            stripRoot = true;
-            hash = hash;
+          src = pkgs.fetchFromGitHub {
+            owner = "Flowseal";
+            repo = "zapret-discord-youtube";
+            rev = version;
+            inherit hash;
           };
           f = list: pkgs.writeText "list.txt" ("\n" + (lib.strings.concatLines list));
           zapret-discord-youtube = pkgs.stdenvNoCC.mkDerivation {

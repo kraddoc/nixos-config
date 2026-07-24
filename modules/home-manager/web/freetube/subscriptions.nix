@@ -197,8 +197,9 @@
       bgColor   = "#3b444b";     # Everforest bg2
       textColor = "#FFFFFF";
       subscriptions = [
-        { handle = "@mattrhodesart";  name = "Matt Rhodes"; }
-        { handle = "@lilystheartist"; name = "LilyS"; }
+        { handle = "@mattrhodesart";     name = "Matt Rhodes"; }
+        { handle = "@lilystheartist";    name = "LilyS"; }
+        { handle = "@katealexandra8960"; name = "Kate Alexandra"; }
       ];
     }
 
@@ -239,6 +240,7 @@
         { handle = "@HybridCalisthenics";     name = "Hybrid Calisthenics"; }
         { handle = "@colinmurrayYT";          name = "Colin Murray"; }
         { handle = "@JeremyEthier";           name = "Jeremy Ethier"; }
+        { handle = "@CHRISHERIA";             name = "CHRIS HERIA"; }
       ];
     }
   ];
