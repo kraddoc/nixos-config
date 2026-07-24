@@ -1,7 +1,7 @@
 { pkgs, inputs, ... }:
 
 {
-  programs.ollama = {
+  services.ollama = {
     enable = true;
     acceleration = "rocm";
     port = 11434;
