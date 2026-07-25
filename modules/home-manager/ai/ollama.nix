@@ -2,9 +2,9 @@
 
 {
   services.ollama = {
-    enable = true;
+    #enable = true;
+    package = pkgs.ollama-rocm;
     acceleration = "rocm";
     port = 11434;
-    
   };
 }

@@ -84,8 +84,4 @@ in
     CCACHE_DIR = "/workspace/build/ccache";
     BAZEL_HOME = "/workspace/build/bazel";
   };
-
-  systemd.services.ollama.environment = {
-    OLLAMA_MODELS = "/workspace/ai/ollama";
-  };
 }

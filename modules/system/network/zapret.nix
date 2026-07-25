@@ -78,6 +78,17 @@
         "modrinth.com"
         "fontspace.com"
         "liamrosen.com"
+        "playhytale.com"
+        "hypixel.net"
+        "hypixelstudios.com"
+        "api.hytale.com"
+        "api.hypixel.net"
+        "auth.hytale.com"
+        "sessionserver.hytale.com"
+        "launcher.hytale.com"
+        "cdn.hytale.com"
+        "assets.hytale.com"
+        "ws.hytale.com"
       ];
     };
   };

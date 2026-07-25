@@ -3,5 +3,6 @@
 {
   imports = [
     ./godot.nix
+    ./rider.nix
   ];
 }
