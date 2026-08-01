@@ -89,6 +89,10 @@
         "cdn.hytale.com"
         "assets.hytale.com"
         "ws.hytale.com"
+        "fandom.com"
+        "t.co"
+        "quintillion.azazeo.games"
+        "catbox.moe"
       ];
     };
   };

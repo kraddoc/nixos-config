@@ -219,13 +219,17 @@
       bgColor   = "#2d353b";     # Everforest bg0 (darkest)
       textColor = "#FFFFFF";
       subscriptions = [
-        { handle = "@IanKyo";          name = "Ian Fujimoto"; }
-        { handle = "@andy_cooks";      name = "Andy Cooks"; }
-        { handle = "@aragusea";        name = "Adam Ragusea"; }
-        { handle = "@cooking_haru";    name = "쿠킹하루 Cooking Haru :)"; }
-        { handle = "@kindladykitchen"; name = "따뜻한 여사 kind lady"; }
-        { handle = "@TastingHistory";  name = "Tasting History with Max Miller"; }
+        { handle = "@IanKyo";               name = "Ian Fujimoto"; }
+        { handle = "@andy_cooks";           name = "Andy Cooks"; }
+        { handle = "@aragusea";             name = "Adam Ragusea"; }
+        { handle = "@cooking_haru";         name = "쿠킹하루 Cooking Haru :)"; }
+        { handle = "@kindladykitchen";      name = "따뜻한 여사 kind lady"; }
+        { handle = "@TastingHistory";       name = "Tasting History with Max Miller"; }
         { handle = "@TheMediterraneanDish"; name = "The Mediterranean Dish"; }
+        { handle = "@DerekSarnoChef";       name = "Derek Sarno"; }
+        { handle = "@1930sSurvivalKitchen"; name = "Survival Kitchen 1930"; }
+        { handle = "@mythicalkitchen";      name = "Mythical Kitchen"; }
+        { handle = "@thedivinechef";        name = "The Divine Chef"; }
       ];
     }
     
