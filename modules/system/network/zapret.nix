@@ -30,6 +30,7 @@
       #  general (SIMPLE FAKE).bat
       #  general (EXP).bat
       extraListGeneral = [ 
+        "scdn.co"
         "cache.nixos-cuda.org"
         "nhentai.net"
         "nyaa.si"
@@ -93,6 +94,30 @@
         "t.co"
         "quintillion.azazeo.games"
         "catbox.moe"
+        "imperialspace.net"
+        "wiki.imperialspace.net"
+        "imperial.space"
+        "spellward.net"
+        "wiki.spellward.net"
+        "imperialconnect.ru"
+        "nexar.imperialconnect.ru"
+        "manifest.imperialspace.net"
+        "ss14.su"
+        "spacestation14.io"
+        "spacestation14.com"
+        "hub.spacestation14.com"
+        "auth.spacestation14.com"
+        "robust-builds.cdn.spacestation14.com"
+        "launcher-data.cdn.spacestation14.com"
+        "playss14.com"
+        "gelbooru.com"
+        "webtoons.com"
+        "instagram.com"
+        "navidrome.org"
+        "audiobookshelf.org"
+        "paperless-ngx.com"
+        "mealie.io"
+        "freshrss.org"
       ];
     };
   };

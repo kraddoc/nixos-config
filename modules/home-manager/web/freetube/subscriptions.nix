@@ -230,6 +230,7 @@
         { handle = "@1930sSurvivalKitchen"; name = "Survival Kitchen 1930"; }
         { handle = "@mythicalkitchen";      name = "Mythical Kitchen"; }
         { handle = "@thedivinechef";        name = "The Divine Chef"; }
+        { handle = "@TheVeganGym";          name = "The Vegan Gym"; }
       ];
     }
     
@@ -245,6 +246,7 @@
         { handle = "@colinmurrayYT";          name = "Colin Murray"; }
         { handle = "@JeremyEthier";           name = "Jeremy Ethier"; }
         { handle = "@CHRISHERIA";             name = "CHRIS HERIA"; }
+        { handle = "@TylerTong";             name = "Tyler Tong"; }
       ];
     }
   ];
