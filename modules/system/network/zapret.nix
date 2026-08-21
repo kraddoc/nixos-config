@@ -118,6 +118,7 @@
         "paperless-ngx.com"
         "mealie.io"
         "freshrss.org"
+        "wiki.org"
       ];
     };
   };
