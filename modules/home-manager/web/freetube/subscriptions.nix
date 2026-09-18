@@ -29,7 +29,8 @@
         { handle = "@BreadOnPenguins"; name = "Bread on Penguins"; }
         { handle = "@TsodingDaily";    name = "Tsoding Daily"; }
         { handle = "@CoreDumpped";     name = "Core Dumped"; }
-        { handle = "@visualkernel";     name = "Visual Kernel"; }
+        { handle = "@visualkernel";    name = "Visual Kernel"; }
+        { handle = "@kurzgesagt";      name = "Kurzgesagt – In a Nutshell"; }
       ];
     }
 
@@ -52,6 +53,7 @@
         { handle = "@worm-girl";         name = "Worm Girl"; }
         { handle = "@Sav-vid";           name = "Sav"; }
         { handle = "@nocapsbb";          name = "nocaps"; }
+        { handle = "@Volrusk";           name = "Volrusk"; }
       ];
     }
 
@@ -116,6 +118,8 @@
         { handle = "@astroleonardoksp"; name = "Leonardo"; }
         { handle = "@MattLowne";        name = "Matt Lowne"; }
         { handle = "@glidingsprxy";     name = "glidingsprxy"; }
+        { handle = "@Trupen";           name = "Trupen"; }
+        { handle = "@DoshDoshington";   name = "DoshDoshington"; }
       ];
     }
 
@@ -200,6 +204,8 @@
         { handle = "@mattrhodesart";     name = "Matt Rhodes"; }
         { handle = "@lilystheartist";    name = "LilyS"; }
         { handle = "@katealexandra8960"; name = "Kate Alexandra"; }
+        { handle = "@joshczuba";         name = "Josh Czuba"; }
+        { handle = "@ManCarryingThing";  name = "Man Carrying Thing"; }
       ];
     }
 
@@ -246,7 +252,8 @@
         { handle = "@colinmurrayYT";          name = "Colin Murray"; }
         { handle = "@JeremyEthier";           name = "Jeremy Ethier"; }
         { handle = "@CHRISHERIA";             name = "CHRIS HERIA"; }
-        { handle = "@TylerTong";             name = "Tyler Tong"; }
+        { handle = "@TylerTong";              name = "Tyler Tong"; }
+        { handle = "@MovementbyDavid";        name = "MovementbyDavid"; }
       ];
     }
   ];
