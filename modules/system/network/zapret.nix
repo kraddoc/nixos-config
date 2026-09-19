@@ -142,6 +142,9 @@
         "reactor.cc"
         "metron.cloud"
         "obsidiancopilot.com"
+        "kemono.cr"
+        "attachments.f95zone.to"
+        "uttu.merui.net"
       ];
     };
   };
