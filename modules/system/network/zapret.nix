@@ -145,6 +145,21 @@
         "kemono.cr"
         "attachments.f95zone.to"
         "uttu.merui.net"
+        "assets.merui.net"
+        "merui.net"
+        "f95zone.to"
+        "voice.merui.net"
+        "protondb.com"
+        "head.protondb.pages.dev"
+        "extensions.gnome.org"
+        "ubisoft.com"
+        "*.ubisoft.com"
+        "archive.4plebs.org"
+        "gofile.io"
+        "sfmcompile.club"
+        "jikan.moe"
+        "myanimelist.net"
+        "tenrai.org"
       ];
     };
   };

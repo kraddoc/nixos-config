@@ -237,6 +237,7 @@
         { handle = "@mythicalkitchen";      name = "Mythical Kitchen"; }
         { handle = "@thedivinechef";        name = "The Divine Chef"; }
         { handle = "@TheVeganGym";          name = "The Vegan Gym"; }
+        { handle = "@CHEFSLABO";            name = "CHEF'S LABO | Cook at home like a PRO"; }
       ];
     }
     
