@@ -18,6 +18,10 @@
         home-manager.follows = "home-manager";
       };
     };
+    helium-flake = {
+      url = "github:oxcl/nix-flake-helium-browser";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
     nvf = {
       url = "github:notashelf/nvf";
       inputs.nixpkgs.follows = "nixpkgs";
@@ -26,7 +30,7 @@
     spicetify-nix.url = "github:Gerg-L/spicetify-nix";
   };
 
-  outputs = inputs@{ flake-parts, home-manager, zen-browser, nvf, hytale-launcher, spicetify-nix, ... }:
+  outputs = inputs@{ flake-parts, home-manager, zen-browser, nvf, hytale-launcher, spicetify-nix, helium-flake, ... }:
     flake-parts.lib.mkFlake { inherit inputs; } {
       systems = [ "x86_64-linux" ];
       imports = [

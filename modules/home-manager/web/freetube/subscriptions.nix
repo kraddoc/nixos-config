@@ -68,6 +68,7 @@
         { handle = "@Cityburg";         name = "Cityburg"; }
         { handle = "@College-Builder";  name = "College Builder"; }
         { handle = "@Infrastructurist"; name = "Infrastructurist"; } 
+        { handle = "@SkilzBuildz";      name = "SkilzBuildz"; } 
       ];
     }
 

@@ -6,9 +6,9 @@
   my.zapret = {
     enable = true;
     zapret-discord-youtube = {
-      version = "1.10.0";
-      hash = "sha256-Lf7oloMkMziQRzyE/nw16J1/hAxSuRG5ioZb7UbLRUo=";
-      batFileName = "general (EXP).bat";
+      version = "1.10.3";
+      hash = "sha256-7CI4CO85Ggg0w94t3+dreWNYdIJRMTZ72PRRMmHCudk=";
+      batFileName = "general (ALT).bat";
       #  general (ALT).bat
       #  general (ALT10).bat
       #  general (ALT11).bat
@@ -132,9 +132,7 @@
         "comicvine.gamespot.com"
         "boardgamegeek.com"
         "omdb.org"
-        "steamcommunity.com"
         "civfanatics.com"
-        "cdn.fastly.steamstatic.com"
         "rule34.paheal.net"
         "assets.zendfesk.com"
         "static.zdassets.com"
@@ -160,6 +158,12 @@
         "jikan.moe"
         "myanimelist.net"
         "tenrai.org"
+        "downdetector.com"
+        "cdn3.downdetector.com"
+        "store.steampowered.com"
+        "steampowered.com"
+        "steamcommunity.com"
+        "github.com"
       ];
     };
   };
