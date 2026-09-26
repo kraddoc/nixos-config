@@ -20,6 +20,5 @@
       enabledSnippets = with spicePkgs.snippets; [
         pointer
       ];
-      theme = spicePkgs.themes.text;
     };
 }
