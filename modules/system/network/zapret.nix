@@ -164,6 +164,7 @@
         "steampowered.com"
         "steamcommunity.com"
         "github.com"
+        "eddrit.com"
       ];
     };
   };
