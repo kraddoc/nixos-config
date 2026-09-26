@@ -165,6 +165,8 @@
         "steamcommunity.com"
         "github.com"
         "eddrit.com"
+        "safereddit.com"
+        "igwiki.lyci.de"
       ];
     };
   };
