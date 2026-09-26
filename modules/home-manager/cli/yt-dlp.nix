@@ -17,7 +17,7 @@
       embed-thumbnail = true;     # Embed cover art
       embed-chapters = true;      # Embed chapter markers
       embed-subs = true;          # Embed subtitles into the container
-      sub-langs = "en.*,all";     # English first, then everything else
+      sub-langs = "en.*,en-orig,ru,ru-orig"; # English first, then everything else
       write-auto-subs = true;     # Include auto-generated captions
       write-subs = true;          # Include manually uploaded subs
 
