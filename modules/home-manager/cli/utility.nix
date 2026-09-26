@@ -7,6 +7,7 @@
     dust # directory disk usage viewer
     sd # sed replacement
     ouch # tool for compressing and decompressing
+    ffmpeg
   ];
   
   programs = {
