@@ -4,5 +4,6 @@
   imports = [
     ./yt-zero.nix
     ./redlib.nix
+    ./freshrss.nix
   ];
 }
