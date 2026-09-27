@@ -31,7 +31,7 @@
         REDLIB_FRONT_PAGE = "default";
         
         # Set the default subscriptions.
-        REDLIB_DEFAULT_SUBSCRIPTIONS = "CLI+coolgithubprojects+homelab+linux+Minecraftbuilds+ObsidianMD+printSF+RSbookclub+selfhosted+startpages+TrueLit+tui+unixporn"
+        REDLIB_DEFAULT_SUBSCRIPTIONS = "CLI+coolgithubprojects+homelab+linux+Minecraftbuilds+ObsidianMD+printSF+RSbookclub+selfhosted+startpages+TrueLit+tui+unixporn";
         
         # Enable RSS feed generation (on/off).
         # Note: You should also set REDLIB_FULL_URL if enabling this.
