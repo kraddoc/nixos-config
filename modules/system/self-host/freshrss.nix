@@ -7,6 +7,15 @@ in
 {
   # 1. Ensure the Docker runtime is enabled (if not already).
   virtualisation.docker.enable = true;
+  
+  virtualisation.docker.daemon.settings = {
+    registry-mirrors = [
+      "https://mirror.gcr.io"
+      "https://dockerhub.timeweb.cloud"   # Russian mirror, often works
+      "https://huecker.io"
+    ];
+  };
+
 
   # 2. Define the FreshRSS container.
   virtualisation.oci-containers = {
