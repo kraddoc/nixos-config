@@ -5,5 +5,6 @@
     ./yt-zero.nix
     ./redlib.nix
     ./freshrss.nix
+    ./bookorbit.nix
   ];
 }

@@ -189,6 +189,9 @@
         "api.rawg.io"
         "rawg.io"
         "metacritic.com"
+        "musicgpt.com"
+        "playdeadlock.com"
+        "lit.trainroll.xyz"
       ];
     };
   };
