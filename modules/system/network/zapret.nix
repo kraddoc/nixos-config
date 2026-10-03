@@ -197,6 +197,8 @@
         "rule34.xxx"
         "api.dictionaryapi.dev"
         "hardcover.app"
+        "standardebooks.org"
+        "static.gnome.org"
       ];
     };
   };
