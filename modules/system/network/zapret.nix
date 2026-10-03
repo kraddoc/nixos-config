@@ -192,6 +192,8 @@
         "musicgpt.com"
         "playdeadlock.com"
         "lit.trainroll.xyz"
+        "libgen.li"
+        "libgen.bz"
       ];
     };
   };

@@ -22,7 +22,6 @@ in
       environment = {
         NODE_ENV = "production";
         PORT = "3000";
-        # The database hostname matches the container name defined below.
         POSTGRES_HOST = "bookorbit-db";
         POSTGRES_PORT = "5432";
         POSTGRES_USER = "bookorbit";
@@ -30,22 +29,20 @@ in
         POSTGRES_DB = "bookorbit";
         JWT_SECRET = bookorbitJwtSecret;
         SETUP_BOOTSTRAP_TOKEN = bookorbitSetupToken;
-        APP_URL = "http://localhost:3004"; # Change to your public URL if needed
-        TZ = "Europe/Moscow";             # Set your timezone
+        APP_URL = "http://localhost:3004";
+        TZ = "Europe/Moscow";
         PUID = "1000";
         PGID = "1000";
       };
-      # Make the container join the custom network and give it a network alias.
       extraOptions = [
         "--network=bookorbit"
         "--network-alias=bookorbit-app"
       ];
-      # Wait for the database container to be healthy before starting.
       dependsOn = [ "bookorbit-db" ];
     };
 
     containers.bookorbit-db = {
-      image = "pgvector/pgvector:pg18";
+      image = "docker.io/pgvector/pgvector:pg16";
       autoStart = true;
       volumes = [
         "/workspace/services/bookorbit/data/postgres:/var/lib/postgresql/data"
@@ -67,26 +64,39 @@ in
     #   image = "ghcr.io/remsky/kokoro-fastapi-cpu:v0.8.0";
     #   autoStart = true;
     #   extraOptions = [ "--network=bookorbit" ];
-    #   environment = {
-    #     TZ = "Europe/Moscow";
-    #   };
+    #   environment = { TZ = "Europe/Moscow"; };
     # };
   };
 
   # Create the required host directories with the correct ownership.
+  # Postgres data directory is owned by UID/GID 999 (the "postgres" user
+  # inside the official Postgres image), not 1000.
   systemd.tmpfiles.rules = [
-    "d /workspace/services                   0755 root root - -"
-    "d /workspace/services/bookorbit         0755 root root - -"
-    "d /workspace/services/bookorbit/books   0775 1000 1000 - -"
-    "d /workspace/services/bookorbit/data    0755 root root - -"
-    "d /workspace/services/bookorbit/data/app 0775 1000 1000 - -"
-    "d /workspace/services/bookorbit/data/postgres 0775 1000 1000 - -"
+    "d /workspace/services                          0755 root root - -"
+    "d /workspace/services/bookorbit                0755 root root - -"
+    "d /workspace/services/bookorbit/books          0775 1000 1000 - -"
+    "d /workspace/services/bookorbit/data           0755 root root - -"
+    "d /workspace/services/bookorbit/data/app       0775 1000 1000 - -"
+    "d /workspace/services/bookorbit/data/postgres  0775 999 999 - -"
   ];
 
-  # Create the Podman network on activation if it doesn't already exist.
-  system.activationScripts.createBookorbitNetwork = ''
-    if ! ${pkgs.podman}/bin/podman network exists bookorbit; then
-      ${pkgs.podman}/bin/podman network create bookorbit
-    fi
-  '';
+  # Create the Podman network only after the Podman socket is ready.
+  systemd.services.create-bookorbit-network = {
+    description = "Create Podman network for BookOrbit";
+    wantedBy = [ "multi-user.target" ];
+    before = [ "podman-bookorbit.service" "podman-bookorbit-db.service" ];
+    after = [ "podman.socket" ];
+    requires = [ "podman.socket" ];
+    serviceConfig = {
+      Type = "oneshot";
+      RemainAfterExit = true;
+      Restart = "no";
+    };
+    path = [ config.virtualisation.podman.package ];
+    script = ''
+      if ! podman network exists bookorbit; then
+        podman network create bookorbit
+      fi
+    '';
+  };
 }
