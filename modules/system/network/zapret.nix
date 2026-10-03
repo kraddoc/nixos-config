@@ -194,6 +194,9 @@
         "lit.trainroll.xyz"
         "libgen.li"
         "libgen.bz"
+        "rule34.xxx"
+        "api.dictionaryapi.dev"
+        "hardcover.app"
       ];
     };
   };
