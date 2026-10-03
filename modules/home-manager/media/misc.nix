@@ -2,6 +2,6 @@
 
 {
   home.packages = with pkgs; [
-    qimgv
+    blanket   # Ambient sound player
   ];
 }
