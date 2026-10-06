@@ -3,5 +3,6 @@
 {
   imports = [
     ./cheatsheet.nix
+    ./utility.nix
   ];
 }

@@ -199,6 +199,7 @@
         "hardcover.app"
         "standardebooks.org"
         "static.gnome.org"
+        "wiki.kiwix.org"
       ];
     };
   };
