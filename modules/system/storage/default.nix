@@ -2,6 +2,6 @@
 
 {
   imports = [
-    ./workspace.nix
+    ./ollama.nix
   ];
 }
