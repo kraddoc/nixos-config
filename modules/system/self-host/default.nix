@@ -4,7 +4,7 @@
   imports = [
     ./yt-zero.nix
     ./redlib.nix
-    ./freshrss.nix
+    ./miniflux.nix
     ./bookorbit.nix
   ];
 }
