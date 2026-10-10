@@ -8,5 +8,6 @@
     ./proton.nix
     #./retroarch.nix
     ./mgba.nix
+    ./amethyst.nix
   ];
 }

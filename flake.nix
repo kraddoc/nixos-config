@@ -21,9 +21,13 @@
     };
     hytale-launcher.url = "github:JPyke3/hytale-launcher-nix";
     spicetify-nix.url = "github:Gerg-L/spicetify-nix";
+    amethyst = {
+      url = "github:ChrisDKN/Amethyst-Mod-Manager";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
   };
 
-  outputs = inputs@{ flake-parts, home-manager, nvf, hytale-launcher, spicetify-nix, helium-flake, ... }:
+  outputs = inputs@{ flake-parts, home-manager, nvf, hytale-launcher, spicetify-nix, helium-flake, amethyst, ... }:
     flake-parts.lib.mkFlake { inherit inputs; } {
       systems = [ "x86_64-linux" ];
       imports = [
