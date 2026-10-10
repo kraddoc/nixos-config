@@ -1,7 +1,7 @@
-{ pkgs, amethyst, ... }:
+{ pkgs, inputs, ... }:
 
 {
   home.packages = [
-    amethyst.packages.${pkgs.stdenv.hostPlatform.system}.default
+    inputs.amethyst.packages.${pkgs.stdenv.hostPlatform.system}.default
   ];
 }

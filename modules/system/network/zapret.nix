@@ -206,6 +206,7 @@
         "projectreclaimer.dev"
         "boardgamegeek.com"
         "cf.geekdo-images.com"
+        "musicbrainz.org"
       ];
     };
   };
