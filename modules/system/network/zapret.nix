@@ -200,6 +200,12 @@
         "standardebooks.org"
         "static.gnome.org"
         "wiki.kiwix.org"
+        "lesswrong.com"
+        "explore.market.dev"
+        "thehuntersdream.com"
+        "projectreclaimer.dev"
+        "boardgamegeek.com"
+        "cf.geekdo-images.com"
       ];
     };
   };
