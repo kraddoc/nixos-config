@@ -169,6 +169,9 @@
         "igwiki.lyci.de"
         "docker.io"
         "registry-1.docker.io"
+        "auth.docker.io"
+        "production.cloudflare.docker.com"
+        "production.cloudfront.docker.com"
         "readingtheend.com"
         "lithub.com"
         "infrequently.org"
@@ -207,6 +210,10 @@
         "boardgamegeek.com"
         "cf.geekdo-images.com"
         "musicbrainz.org"
+        "itsfoss.com"
+        "rss.app"
+        "thecloudrain.org"
+        "asurascans.com"
       ];
     };
   };

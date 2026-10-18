@@ -2,7 +2,7 @@
 
 {
   imports = [
-    ./ckan.nix
+    ./mod-managers.nix
     ./hytale.nix
     ./prism.nix
     ./proton.nix
