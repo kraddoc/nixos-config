@@ -6,7 +6,7 @@
     flake-parts = {
       url = "github:hercules-ci/flake-parts";
       inputs.nixpkgs-lib.follows = "nixpkgs";
-      };
+    };
     home-manager = {
       url = "github:nix-community/home-manager";
       inputs.nixpkgs.follows = "nixpkgs";
@@ -25,6 +25,10 @@
       url = "github:ChrisDKN/Amethyst-Mod-Manager";
       inputs.nixpkgs.follows = "nixpkgs";
     };
+    modern-glass = {
+      url = "github:Demetter/ModernGlass";
+      flake = false; 
+    };
   };
 
   outputs = inputs@{ flake-parts, home-manager, nvf, hytale-launcher, spicetify-nix, helium-flake, amethyst, ... }:
@@ -40,7 +44,7 @@
         nixosConfigurations.default = inputs.nixpkgs.lib.nixosSystem {
           system = "x86_64-linux";
           specialArgs = { inherit inputs; };
-          modules = [            
+          modules = [
             ./hosts/irkalla/hardware-configuration.nix
             ./modules/system/default.nix
             home-manager.nixosModules.home-manager

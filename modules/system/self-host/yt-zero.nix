@@ -12,6 +12,7 @@ in
     containers.ytzero = {
       image = "ghcr.io/pelski/ytzero:latest";
       ports = [ "3001:3001" ];
+      pull = "newer";
       volumes = [ "/workspace/services/ytzero/data:/data" ];
       environment = {
         IDLE_TIMEOUT_SECONDS = "120";

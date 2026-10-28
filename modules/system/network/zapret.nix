@@ -41,6 +41,9 @@
         "inv.zoomerville.com"
         "ntc.party"
         "amnezia.org"
+        "pixiv.net"
+        "t.co"
+        "kiwifarms.net"
         "x.com"
         "twimg.com"
         "abs.twimg.com"
@@ -55,6 +58,7 @@
         "wowpic1.store"
         "spacedock.info"
         "sarbian.com"
+        "wabbajack.org"
         "ksp.sarbian.com"
         "git.offworld.city"
         "deviantart.com"
@@ -73,6 +77,7 @@
         "cache.nixos.org"
         "nixos.org"
         "releases.nixos.org"
+        "rottentomatoes.com"
         "curseforge.com"
         "media.forgecdn.net"
         "batcave.biz"
@@ -214,6 +219,9 @@
         "rss.app"
         "thecloudrain.org"
         "asurascans.com"
+        "status.deadlockmods.app"
+        "deadlockmods.app"
+        "telegram.org"
       ];
     };
   };

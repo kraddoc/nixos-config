@@ -15,6 +15,7 @@ in
       image = "ghcr.io/bookorbit/bookorbit:latest";
       autoStart = true;
       ports = [ "3004:3000" ];
+      pull = "newer";
       volumes = [
         "/workspace/services/bookorbit/books:/books"
         "/workspace/services/bookorbit/data/app:/data"
@@ -43,6 +44,7 @@ in
 
     containers.bookorbit-db = {
       image = "docker.io/pgvector/pgvector:pg16";
+      pull = "newer";
       autoStart = true;
       volumes = [
         "/workspace/services/bookorbit/data/postgres:/var/lib/postgresql/data"
