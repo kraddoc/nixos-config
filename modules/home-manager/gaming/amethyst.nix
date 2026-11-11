@@ -1,7 +1,7 @@
 { pkgs, inputs, ... }:
 
 {
-  home.packages = [
+  home.packages = with pkgs; [
     amethyst-mod-manager-unfree
   ];
 }
