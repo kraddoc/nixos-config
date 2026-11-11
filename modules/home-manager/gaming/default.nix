@@ -9,5 +9,6 @@
     #./retroarch.nix
     ./mgba.nix
     ./amethyst.nix
+    ./quiver-launcher.nix
   ];
 }

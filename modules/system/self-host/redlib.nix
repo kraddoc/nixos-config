@@ -6,7 +6,7 @@
   virtualisation.oci-containers = {
     backend = "podman";
     containers.redlib = {
-      image = "quay.io/redlib/redlib:latest";
+      image = "ghcr.io/nachtalb/redlib:latest";
       ports = [ "3002:8080" ];
       pull = "newer";
       environment = {

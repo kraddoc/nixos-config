@@ -2,6 +2,6 @@
 
 {
   home.packages = [
-    inputs.amethyst.packages.${pkgs.stdenv.hostPlatform.system}.default
+    amethyst-mod-manager-unfree
   ];
 }
