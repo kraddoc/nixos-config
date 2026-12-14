@@ -8,7 +8,7 @@
 - `checks.nix` exposes a build check for the complete `irkalla` system.
 - `devshell.nix` provides the formatter and local Nix maintenance tools.
 
-`flake/parts/hosts.nix` constructs `nixosConfigurations.irkalla` using `hosts/irkalla/default.nix`. It also exposes the same configuration as `nixosConfigurations.default` for compatibility. The host module combines its generated hardware configuration, reusable NixOS modules, and Home Manager integration. `inputs` are passed to both the NixOS and Home Manager module systems for modules that consume flake inputs.
+`flake/parts/hosts.nix` constructs `nixosConfigurations.irkalla` using `hosts/irkalla/default.nix`. The host module combines its generated hardware configuration, reusable NixOS modules, and Home Manager integration. `inputs` are passed to both the NixOS and Home Manager module systems for modules that consume flake inputs.
 
 ## Directory layout
 
@@ -55,6 +55,6 @@ The development shell includes `nixfmt`, `statix`, and `deadnix`. The flake form
 - `nix flake check --no-build` evaluates the flake outputs and checks without building their derivations.
 - `nix build .#checks.x86_64-linux.nixos-irkalla` builds the complete system closure check.
 - `nix build .#nixosConfigurations.irkalla.config.system.build.toplevel` builds the system directly.
-- `nh os switch` builds and activates the system through the compatibility output `#default`.
+- `nh os switch` builds and activates the system through the host output `#irkalla`.
 
 There is no separate application test suite: this repository describes system state. Nix evaluation and building the NixOS toplevel are its main correctness checks. `statix` and `deadnix` are available for manual linting and dead-code review.

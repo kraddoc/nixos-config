@@ -9,7 +9,6 @@ let
 in
 {
   flake.nixosConfigurations = {
-    default = configuration;
     irkalla = configuration;
   };
 }
