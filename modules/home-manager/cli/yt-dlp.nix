@@ -13,18 +13,18 @@
       format-sort = "res:2160,fps,ext:mp4:m4a";
 
       # ── Metadata & Thumbnails ────────────────────────────────────────
-      embed-metadata = true;      # Write title/artist/etc. into the file
-      embed-thumbnail = true;     # Embed cover art
-      embed-chapters = true;      # Embed chapter markers
-      embed-subs = true;          # Embed subtitles into the container
+      embed-metadata = true; # Write title/artist/etc. into the file
+      embed-thumbnail = true; # Embed cover art
+      embed-chapters = true; # Embed chapter markers
+      embed-subs = true; # Embed subtitles into the container
       sub-langs = "en-orig,ru-orig"; # English first, then everything else
-      write-auto-subs = true;     # Include auto-generated captions
-      write-subs = true;          # Include manually uploaded subs
+      write-auto-subs = true; # Include auto-generated captions
+      write-subs = true; # Include manually uploaded subs
 
       # ── SponsorBlock ─────────────────────────────────────────────────
       # Mark (or remove) sponsor segments in the video
-      sponsorblock-mark = "all";          # Mark all categories
-      sponsorblock-remove = "sponsor";    # Actually remove sponsor segments
+      sponsorblock-mark = "all"; # Mark all categories
+      sponsorblock-remove = "sponsor"; # Actually remove sponsor segments
       # Categories: sponsor, intro, outro, selfpromo, preview, filler,
       #             interaction, music_offtopic
 

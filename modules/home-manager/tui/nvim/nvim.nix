@@ -2,14 +2,14 @@
 
 {
   imports = [ inputs.nvf.homeModules.default ];
-  
+
   home.sessionVariables = {
     EDITOR = "nvim";
   };
-  
+
   programs.nvf = {
     enable = true;
-    
+
     settings.vim = {
       viAlias = true;
       vimAlias = true;
@@ -26,7 +26,7 @@
 
         nix.enable = true;
       };
-      
+
       options = {
         tabstop = 2;
         shiftwidth = 0;

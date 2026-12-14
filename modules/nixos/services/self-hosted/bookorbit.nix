@@ -86,7 +86,10 @@ in
   systemd.services.create-bookorbit-network = {
     description = "Create Podman network for BookOrbit";
     wantedBy = [ "multi-user.target" ];
-    before = [ "podman-bookorbit.service" "podman-bookorbit-db.service" ];
+    before = [
+      "podman-bookorbit.service"
+      "podman-bookorbit-db.service"
+    ];
     after = [ "podman.socket" ];
     requires = [ "podman.socket" ];
     serviceConfig = {

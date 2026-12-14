@@ -4,7 +4,10 @@
   users.users."nergal" = {
     isNormalUser = true;
     description = "nergal";
-    extraGroups = [ "networkmanager" "wheel" ];
+    extraGroups = [
+      "networkmanager"
+      "wheel"
+    ];
     shell = pkgs.zsh;
   };
 }

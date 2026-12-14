@@ -48,7 +48,7 @@ Update locked dependencies with `nix flake update`, then review `flake.lock` and
 
 ## Build and validation
 
-The development shell includes `nixfmt`, `statix`, and `deadnix`. The flake formatter is `nixfmt`.
+The development shell includes `nixfmt-tree`, `statix`, and `deadnix`. The flake formatter is `nixfmt-tree`, which formats the flake's Nix files when run through `nix fmt`.
 
 - `nix develop` enters the tool shell.
 - `nix fmt` formats Nix files.

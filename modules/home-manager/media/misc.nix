@@ -2,6 +2,6 @@
 
 {
   home.packages = with pkgs; [
-    blanket   # Ambient sound player
+    blanket # Ambient sound player
   ];
 }

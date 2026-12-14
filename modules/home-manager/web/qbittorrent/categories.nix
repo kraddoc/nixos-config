@@ -58,31 +58,36 @@ let
 
   # Map top‑level category → XDG base directory
   topLevelBase = {
-    Assets    = "${userDirs.pictures}/assets";
-    Audio     = userDirs.music;
-    Games     = extra.GAMES;
+    Assets = "${userDirs.pictures}/assets";
+    Audio = userDirs.music;
+    Games = extra.GAMES;
     Literature = extra.LITERATURE;
-    Software  = extra.SOFTWARE;
-    Video     = userDirs.videos;
+    Software = extra.SOFTWARE;
+    Video = userDirs.videos;
   };
 
   # Build a category entry: name → JSON object
-  makeCategory = name:
+  makeCategory =
+    name:
     let
       parts = lib.splitString "/" name;
       top = lib.head parts;
-      rest = lib.tail parts;          # everything after the first slash
+      rest = lib.tail parts; # everything after the first slash
       base = topLevelBase.${top} or (throw "Unknown top-level category: ${top}");
       # For top‑level categories: relative = "" → save_path is just the base.
       # For sub‑categories: drop the top‑level part and lowercase the rest.
-      relative = if rest == [] then "" else lib.toLower (lib.concatStringsSep "/" rest);
+      relative = if rest == [ ] then "" else lib.toLower (lib.concatStringsSep "/" rest);
       savePath = if relative == "" then base else "${base}/${relative}";
     in
-      { inherit name; value = mkCategory savePath; };
+    {
+      inherit name;
+      value = mkCategory savePath;
+    };
 
 in
 {
   # Write the JSON file
-  xdg.configFile."qBittorrent/categories.json".text =
-    builtins.toJSON (builtins.listToAttrs (map makeCategory categoryNames));
+  xdg.configFile."qBittorrent/categories.json".text = builtins.toJSON (
+    builtins.listToAttrs (map makeCategory categoryNames)
+  );
 }

@@ -9,7 +9,7 @@
     ouch # tool for compressing and decompressing
     ffmpeg
   ];
-  
+
   programs = {
     # system monitor
     bottom = {
@@ -19,7 +19,7 @@
         temperature_type = "c";
       };
     };
-    
+
     # ls replacement
     eza = {
       enable = true;
@@ -31,24 +31,24 @@
         "--header"
       ];
     };
-    
+
     #cd replacement
     zoxide.enable = true;
     zoxide.enableZshIntegration = true;
-    
+
     # fuzzy finder
     fzf.enable = true;
     fzf.enableZshIntegration = true;
-    
+
     # cat replacement
     bat.enable = true;
-    
+
     # find replacement
     fd.enable = true;
-    
+
     # grep replacement
     ripgrep.enable = true;
-    
+
     # tldr in rust
     tealdeer = {
       enable = true;

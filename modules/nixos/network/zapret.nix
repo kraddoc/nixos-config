@@ -2,7 +2,7 @@ _:
 
 {
   imports = [ ./zapret-module.nix ];
-  
+
   my.zapret = {
     enable = true;
     zapret-discord-youtube = {
@@ -29,7 +29,7 @@ _:
       #  general (SIMPLE FAKE ALT2).bat
       #  general (SIMPLE FAKE).bat
       #  general (EXP).bat
-      extraListGeneral = [ 
+      extraListGeneral = [
         "scdn.co"
         "cache.nixos-cuda.org"
         "nhentai.net"

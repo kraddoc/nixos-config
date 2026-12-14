@@ -22,7 +22,7 @@
       git add .
       git commit -m "$1"
     }
-    
+
     # Display the cheatsheet, optionally search with fzf
     cheat() {
       local cheatsheet="$HOME/.config/cheatsheet.md"
@@ -43,7 +43,7 @@
         fi
       fi
     }
-    
+
     # Smart Zellij attach with ripgrep and fzf picker
     zattach() {
       if [ -z "$ZELLIJ" ]; then
@@ -64,5 +64,5 @@
         fi
       fi
     }
-    '';
+  '';
 }

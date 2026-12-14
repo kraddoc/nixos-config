@@ -6,15 +6,15 @@ _:
       ## Cheatsheet
       - `cheat`            : Display this cheatsheet
       - `cheat -s`         : Search cheatsheet with fzf
-    
+
       ## Git Commands
       - `gacp "message"`   : Add all, commit, and push
       - `gac "message"`    : Add all and commit (no push)
       - `gst`               : Git status
-      
+
       ## Terminal
       - `za`               : Start/attach to zellij session
-      
+
       ## Navigation
       - `z part/of/path`   : Jump to a frequently used directory
       - `..`               : Go up one directory
@@ -32,14 +32,14 @@ _:
       - `btm`              : process/system visualizer
       - `df`               : disk usage visualizer using dysk
       - `du`               : directory disk usage visualizer using dust
-      
+
       ## Tools
       - `ripgrep`          : grep alternative
       - `sd`               : sed alternative
       - `fd`               : find alternative
       - `tldr`             : simpler man using tealdeer
       - `ouch`             : archive decompressor
-      
+
       ## Terminal Hotkeys
       - `Ctrl+R`               : history substring search
     '';

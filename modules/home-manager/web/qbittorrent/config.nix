@@ -2,7 +2,7 @@
 
 let
   xdg = config.xdg.userDirs;
-  extra = xdg.extraConfig or {};
+  extra = xdg.extraConfig or { };
 
   downloadDir = extra.TORRENTS;
   torrentsBase = "${downloadDir}/torrents";

@@ -12,7 +12,7 @@ _:
           left = 1;
           top = 1;
         };
-        type = "auto"; 
+        type = "auto";
       };
 
       display = {
@@ -46,7 +46,7 @@ _:
           type = "custom";
           key = "  ";
         }
-        { 
+        {
           type = "wm";
           key = "╭ »";
           format = "{pretty-name}";
