@@ -2,12 +2,12 @@
 
 {
   perSystem = { pkgs, ... }: {
-    formatter = pkgs.nixfmt-rfc-style;
+    formatter = pkgs.nixfmt;
 
     devShells.default = pkgs.mkShell {
       packages = with pkgs; [
         deadnix
-        nixfmt-rfc-style
+        nixfmt
         statix
       ];
     };
