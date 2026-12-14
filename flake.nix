@@ -19,39 +19,23 @@
       url = "github:notashelf/nvf";
       inputs.nixpkgs.follows = "nixpkgs";
     };
-    hytale-launcher.url = "github:JPyke3/hytale-launcher-nix";
-    spicetify-nix.url = "github:Gerg-L/spicetify-nix";
+    spicetify-nix = {
+      url = "github:Gerg-L/spicetify-nix";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
     modern-glass = {
       url = "github:Demetter/ModernGlass";
-      flake = false; 
+      flake = false;
     };
   };
 
-  outputs = inputs@{ flake-parts, home-manager, nvf, hytale-launcher, spicetify-nix, helium-flake, ... }:
+  outputs = inputs@{ flake-parts, ... }:
     flake-parts.lib.mkFlake { inherit inputs; } {
       systems = [ "x86_64-linux" ];
       imports = [
-        # We will import our own module here later
+        ./flake/parts/hosts.nix
+        ./flake/parts/checks.nix
+        ./flake/parts/devshell.nix
       ];
-      perSystem = { config, self', inputs', pkgs, system, ...}: {
-        # We'll keep this empty for now
-      };
-      flake = {
-        nixosConfigurations.default = inputs.nixpkgs.lib.nixosSystem {
-          system = "x86_64-linux";
-          specialArgs = { inherit inputs; };
-          modules = [
-            ./hosts/irkalla/hardware-configuration.nix
-            ./modules/system/default.nix
-            home-manager.nixosModules.home-manager
-            {
-              home-manager.extraSpecialArgs = { inherit inputs; };
-              home-manager.useGlobalPkgs = true;
-              home-manager.useUserPackages = true;
-              home-manager.users.nergal = import ./modules/home-manager/default.nix;
-            }
-          ];
-        };
-      };
     };
 }

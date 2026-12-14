@@ -55,10 +55,6 @@
       retries = 10;
       fragment-retries = 10;
 
-      # ── Cookies (uncomment and adjust for your browser) ───────────────
-      # cookies-from-browser = "firefox";           # or "chrome", "chromium", etc.
-      # cookies-from-browser = "firefox+gnomekeyring"; # For Firefox with GNOME keyring
-
       # Download into ~/videos/youtube
       paths = "${config.xdg.userDirs.videos}/youtube";
 
@@ -66,10 +62,6 @@
       # Organise downloads into folders by uploader, then title
       output = "%(uploader)s/%(title)s.%(ext)s";
 
-      # ── aria2c External Downloader (optional, see below) ─────────────
-      # Uncomment these two lines if you want aria2c for multi-connection downloads
-      # downloader = "aria2c";
-      # downloader-args = "aria2c:'-c -j 4 -x 4 -s 4 -k 1M'";
     };
 
     # extraConfig is for short options or options that can appear multiple times
@@ -77,20 +69,4 @@
       --no-mtime
     '';
   };
-
-  # ── Optional: aria2c integration ───────────────────────────────────
-  # If you enable the aria2c downloader above, also enable the aria2 module
-  # so the daemon/config is managed declaratively.
-  #
-  # programs.aria2 = {
-  #   enable = true;
-  #   settings = {
-  #     continue = true;
-  #     dir = "${config.xdg.userDirs.download}";
-  #     file-allocation = "none";
-  #     max-connection-per-server = 4;
-  #     min-split-size = "5M";
-  #     log-level = "warn";
-  #   };
-  # };
 }

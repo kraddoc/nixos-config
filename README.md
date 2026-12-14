@@ -1,11 +1,19 @@
-# NixOS Configuration
+# Nergal's NixOS configuration
 
-**Flake-based NixOS configuration with Home-Manager, flake-parts and other utilites.**
+A flake-based, modular NixOS configuration for the `irkalla` host. NixOS manages the machine and services; Home Manager manages the `nergal` user environment.
 
-## Overview
+## Common commands
 
-This repository contains the complete configuration for my personal NixOS system. It aims to be lightweight, modular, and reproducible. The entry point for the configuration is flake.nix, and every folder is a separate module.
+Run these from the repository root:
 
-## Packages Used
-### CLI Utilites
-- **wip**
+```sh
+nix develop                         # enter the formatting and linting shell
+nix fmt                             # format Nix files
+nix flake check --no-build          # evaluate flake outputs and checks
+nix build .#checks.x86_64-linux.nixos-irkalla
+nh os switch                        # rebuild and activate; configured for #default
+```
+
+`nixosConfigurations.irkalla` is the descriptive host output. `nixosConfigurations.default` remains as a compatibility alias used by the configured `nh` workflow and existing commands.
+
+See [docs/architecture.md](docs/architecture.md) for the module layout, flake-parts structure, dependency policy, and validation details.

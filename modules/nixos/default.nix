@@ -6,6 +6,6 @@
     ./network/default.nix
     ./gaming/default.nix
     ./storage/default.nix
-    ./self-host/default.nix
+    ./services/self-hosted/default.nix
   ];
 }

@@ -109,6 +109,4 @@
     };
   };
 
-  # chafa is still needed for image rendering if you use 'auto' or 'iterm2'
-  # home.packages = with pkgs; [ chafa ];
 }

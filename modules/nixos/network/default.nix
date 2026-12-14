@@ -4,7 +4,6 @@
   imports = [
     ./zapret.nix
     ./networking.nix
-    ./firewall.nix
     ./amnezia.nix
   ];
 }
