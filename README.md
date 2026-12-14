@@ -11,7 +11,7 @@ nix develop                         # enter the formatting and linting shell
 nix fmt                             # format Nix files
 nix flake check --no-build          # evaluate flake outputs and checks
 nix build .#checks.x86_64-linux.nixos-irkalla
-nh os switch                        # rebuild and activate; configured for #irkalla
+nxsw                                # rebuild and activate irkalla with nh
 ```
 
 `nixosConfigurations.irkalla` is the host output used by the configured `nh` workflow.

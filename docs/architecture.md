@@ -55,6 +55,6 @@ The development shell includes `nixfmt-tree`, `statix`, and `deadnix`. The flake
 - `nix flake check --no-build` evaluates the flake outputs and checks without building their derivations.
 - `nix build .#checks.x86_64-linux.nixos-irkalla` builds the complete system closure check.
 - `nix build .#nixosConfigurations.irkalla.config.system.build.toplevel` builds the system directly.
-- `nh os switch` builds and activates the system through the host output `#irkalla`.
+- `nxsw` builds and activates the `irkalla` host with an explicit flake path and hostname. `nxupd` uses the same target and updates flake inputs.
 
 There is no separate application test suite: this repository describes system state. Nix evaluation and building the NixOS toplevel are its main correctness checks. `statix` and `deadnix` are available for manual linting and dead-code review.
