@@ -1,4 +1,4 @@
-{ config, pkgs, ... }:
+_:
 
 {
   # Dedicated system user/group for the Miniflux PostgreSQL data directory.

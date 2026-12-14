@@ -1,9 +1,8 @@
-{ config, pkgs, lib, ... }:
+{ config, ... }:
 
 let
   xdg = config.xdg.userDirs;
   extra = xdg.extraConfig or {};
-  home = config.home.homeDirectory;
 
   downloadDir = extra.TORRENTS;
   torrentsBase = "${downloadDir}/torrents";

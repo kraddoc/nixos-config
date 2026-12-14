@@ -1,4 +1,4 @@
-{ config, pkgs, lib, ... }:
+{ config, lib, ... }:
 
 let
   userDirs = config.xdg.userDirs;
@@ -78,7 +78,7 @@ let
       relative = if rest == [] then "" else lib.toLower (lib.concatStringsSep "/" rest);
       savePath = if relative == "" then base else "${base}/${relative}";
     in
-      { name = name; value = mkCategory savePath; };
+      { inherit name; value = mkCategory savePath; };
 
 in
 {

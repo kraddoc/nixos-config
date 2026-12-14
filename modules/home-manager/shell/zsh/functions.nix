@@ -1,4 +1,4 @@
-{ config, pkgs, lib, ... }:
+{ lib, ... }:
 
 {
   programs.zsh.initContent = lib.mkOrder 1000 ''

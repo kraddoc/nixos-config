@@ -1,4 +1,4 @@
-{ config, pkgs, ... }:
+_:
 
 {
   # Configure keymap in X11

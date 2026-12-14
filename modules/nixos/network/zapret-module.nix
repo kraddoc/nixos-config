@@ -152,10 +152,10 @@ in
           udpSupport = true;
           configureFirewall = true;
           inherit udpPorts params;
-          package = cfg.package;
+          inherit (cfg) package;
         };
     in
     lib.mkIf cfg.enable {
-      services.zapret = (mkZapretConfig cfg.zapret-discord-youtube);
+      services.zapret = mkZapretConfig cfg.zapret-discord-youtube;
     };
 }

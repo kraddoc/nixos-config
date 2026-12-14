@@ -1,9 +1,9 @@
-{ config, pkgs, ... }:
+_:
 
 {
-  services.xserver.enable = true;
-
-  # Disable Gnome desktop (we'll clean up packages later)
-  services.desktopManager.gnome.enable = true;
-  services.displayManager.gdm.enable = true;
+  services = {
+    xserver.enable = true;
+    desktopManager.gnome.enable = true;
+    displayManager.gdm.enable = true;
+  };
 }

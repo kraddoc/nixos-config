@@ -1,7 +1,9 @@
-{ config, pkgs, ... }:
+_:
 
 {
-  networking.hostName = "irkalla";
-  networking.networkmanager.enable = true;
-  networking.wireless.enable = true;
+  networking = {
+    hostName = "irkalla";
+    networkmanager.enable = true;
+    wireless.enable = true;
+  };
 }

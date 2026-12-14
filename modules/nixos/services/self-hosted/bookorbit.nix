@@ -1,4 +1,4 @@
-{ config, pkgs, ... }:
+{ config, ... }:
 
 let
   bookorbitJwtSecret = "5de2f0d5ecf97f36ab8d4529835b0ea218bcddbb921541db6aa12d4d4715b4b2";
