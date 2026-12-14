@@ -8,5 +8,6 @@
     ./mgba.nix
     ./amethyst.nix
     ./quiver-launcher.nix
+    ./heroic.nix
   ];
 }
