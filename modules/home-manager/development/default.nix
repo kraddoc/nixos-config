@@ -4,7 +4,7 @@
   imports = [
     ./godot.nix
     ./zed.nix
-    ./rider.nix
+    #./rider.nix
     ./codex.nix
   ];
 }
