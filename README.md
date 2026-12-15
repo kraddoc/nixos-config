@@ -4,7 +4,7 @@ This repository is how I configure my personal NixOS machine, `irkalla`, and my 
 
 ## What I use
 
-The base system runs GNOME with GDM, NetworkManager, PipeWire, and Steam. Home Manager configures my `nergal` account: Zsh and Starship, Ghostty and Zellij, Neovim, and the command-line tools and desktop applications I use for development, media, gaming, communication, and office work.
+The base system runs GNOME with GDM, NetworkManager, PipeWire, and Steam. Home Manager configures my `nergal` account: Zsh and Starship, Ghostty, Neovim, and the command-line tools and desktop applications I use for development, media, gaming, communication, and office work.
 
 I also run a small set of self-hosted services as containers. The configuration includes a dedicated workspace for model data and development caches. The individual modules are grouped by what they configure; see [the architecture guide](docs/architecture.md) for the full map and notable details.
 

@@ -6,7 +6,7 @@ This is the longer guide to my NixOS setup. The short version: one flake describ
 
 The system modules configure the machine itself: boot and hardware defaults, GNOME and GDM, audio, networking, Steam, storage, and containerized services. The self-hosted service modules currently configure BookOrbit, Miniflux, Redlib, and YTZero.
 
-Home Manager configures the programs I use day to day. That includes Zsh with Starship, Ghostty and Zellij, Neovim through `nvf`, and tools such as `eza`, `fzf`, `ripgrep`, `fd`, `bat`, `zoxide`, and `bottom`. Application modules cover development tools, Prism Launcher and Proton, Spotify, mpv, GIMP, browsers, Telegram, OnlyOffice, and Obsidian. The modules make it possible to see where each program is configured without putting every setting in one large file.
+Home Manager configures the programs I use day to day. That includes Zsh with Starship, Ghostty, Neovim through `nvf`, and tools such as `eza`, `fzf`, `ripgrep`, `fd`, `bat`, `zoxide`, and `bottom`. Application modules cover development tools, Prism Launcher and Proton, Spotify, mpv, GIMP, browsers, Telegram, OnlyOffice, and Obsidian. The modules make it possible to see where each program is configured without putting every setting in one large file.
 
 The workspace module mounts `/workspace` and prepares directories for model data and build caches. There is also an Ollama system module under `modules/nixos/ai/`, but it is not imported by the active NixOS module list. The Home Manager AI module is imported separately. I keep that distinction explicit because changing which Ollama service is enabled would change system behavior.
 

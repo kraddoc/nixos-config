@@ -8,7 +8,6 @@
     lst = "eza -T";
     lsat = "eza -aT";
     cat = "bat";
-    za = "zattach";
     gst = "git status";
     ff = "fastfetch";
     nxsw = "nh os switch ${config.xdg.userDirs.extraConfig.SYS_FLAKE} -H irkalla --out-link /tmp/nh-result";
