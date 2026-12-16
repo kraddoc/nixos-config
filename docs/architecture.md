@@ -12,7 +12,7 @@
 
 - `flake/parts/hosts.nix`: constructs `nixosConfigurations.irkalla` using `nixpkgs.lib.nixosSystem`, passes `inputs` in `specialArgs`, and loads `hosts/irkalla/default.nix`.
 - `flake/parts/checks.nix`: exposes the host's `system.build.toplevel` as `checks.nixos-irkalla`.
-- `flake/parts/devshell.nix`: defines the `nixfmt-tree` formatter and a shell containing `nixfmt-tree`, `statix`, and `deadnix`.
+- `flake/parts/devshell.nix`: defines the `nixfmt-tree` formatter and a shell containing `nixfmt-tree`, `statix`, `deadnix`, `sops`, and `age`.
 
 The per-system output is limited to `x86_64-linux`. The active check is a system toplevel derivation; `nix flake check --no-build` evaluates the check without building it.
 
@@ -49,11 +49,13 @@ flake.nix
 │       │   │   └── amnezia.nix
 │       │   ├── gaming/default.nix ── steam.nix
 │       │   ├── storage/default.nix ── workspace.nix
-│       │   └── services/self-hosted/default.nix
-│       │       ├── yt-zero.nix
-│       │       ├── redlib.nix
-│       │       ├── miniflux.nix
-│       │       └── bookorbit.nix
+│       │   ├── services/self-hosted/default.nix
+│       │   │   ├── yt-zero.nix
+│       │   │   ├── redlib.nix
+│       │   │   ├── miniflux.nix
+│       │   │   └── bookorbit.nix
+│       │   └── secrets.nix
+│       ├── sops-nix NixOS module
 │       └── Home Manager NixOS module
 │           └── modules/home-manager/default.nix
 │               ├── users/nergal.nix
@@ -95,7 +97,7 @@ The paths shown for Home Manager are the active category aggregators. Each aggre
 ## Responsibilities
 
 - **Host definition:** selects generated hardware and the module roots for the machine; integrates Home Manager.
-- **NixOS modules:** configure boot, hardware defaults, GNOME/GDM, audio, networking, Steam, storage, and self-hosted Podman containers.
+- **NixOS modules:** configure boot, hardware defaults, GNOME/GDM, audio, networking, Steam, storage, self-hosted Podman containers, and runtime SOPS secret provisioning.
 - **Home Manager modules:** configure user identity and directories, shell and terminal, CLI/TUI tools, desktop apps, and development applications.
 - **Hardware configuration:** generated device/kernel/filesystem setup for this machine. Shared policy belongs in the NixOS module tree; the generated file itself has a stale comment referring to `/etc/nixos/configuration.nix`.
 
@@ -110,18 +112,19 @@ The host's `system.stateVersion` and the Home Manager `home.stateVersion` are se
 | `nixpkgs` | NixOS constructor and package set; follows `nixos-unstable`. |
 | `flake-parts` | Flake output composition. |
 | `home-manager` | NixOS integration for the `nergal` profile. |
+| `sops-nix` | NixOS runtime provisioning of age-encrypted SOPS secrets. |
 | `helium-flake` | Home Manager module for Helium. |
 | `nvf` | Home Manager module for Neovim. |
 | `spicetify-nix` | Home Manager Spotify module and extension packages. |
 | `modern-glass` | Non-flake source providing mpv scripts and fonts. |
 
-Home Manager and the application flakes follow the main nixpkgs input where declared; Flake Parts' nixpkgs library follows it as well. There are no declared overlays. Inline package overrides and a custom Zapret derivation are described in [conventions](conventions.md).
+Home Manager, sops-nix and the application flakes follow the main nixpkgs input where declared; Flake Parts' nixpkgs library follows it as well. There are no declared overlays. Inline package overrides and a custom Zapret derivation are described in [conventions](conventions.md).
 
 ## Storage and service relationships
 
 The generated host configuration mounts Btrfs for root, home, and Nix, and a VFAT EFI partition. The NixOS storage module mounts a separate XFS filesystem at `/workspace`. Nix build directories, temporary paths, general AI/ML caches, and service data are placed below that mount. The exact persistent paths and mount dependency are in [operations](operations.md).
 
-Self-hosted applications run as Podman OCI containers. BookOrbit uses a dedicated Podman network and PostgreSQL-compatible pgvector database; Miniflux uses PostgreSQL on the default Podman network; YTZero stores its data under `/workspace/services`; Redlib has no configured bind mount. Port mappings, update behavior, and backup status are in [operations](operations.md).
+Self-hosted applications run as Podman OCI containers. BookOrbit uses a dedicated Podman network and PostgreSQL-compatible pgvector database; Miniflux uses PostgreSQL on the default Podman network. The NixOS `secrets.nix` module declares SOPS runtime files when `secrets/secrets.yaml` exists; BookOrbit and Miniflux container units require the sops-nix systemd installation unit. The encrypted file and valid age recipients are not yet present, so these service units are not ready to start until maintainer setup is complete. YTZero stores its data under `/workspace/services`; Redlib has no configured bind mount. Port mappings, secret mounts, update behavior, and backup status are in [operations](operations.md) and [secrets](secrets.md).
 
 ## Multi-host target
 

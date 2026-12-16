@@ -10,7 +10,7 @@ Enter the development shell with:
 nix develop
 ```
 
-It provides `nixfmt-tree`, `statix`, and `deadnix`. The flake formatter is `nixfmt-tree`.
+It provides `nixfmt-tree`, `statix`, `deadnix`, `sops`, and `age`. The flake formatter is `nixfmt-tree`.
 
 ```sh
 nix fmt
@@ -45,6 +45,8 @@ nix flake update
 ```
 
 This changes `flake.lock`; inspect and review that change separately. It does not itself activate a system. The `nxupd` alias is different: it asks `nh` to update inputs while switching the host, so it both updates and deploys.
+
+To update only the SOPS integration input, use `nix flake lock --update-input sops-nix` and review both `flake.nix` and `flake.lock`. This changes the dependency lock; it does not deploy. See [secrets](secrets.md) for encrypted secret editing and recipient management.
 
 ## Deployment
 

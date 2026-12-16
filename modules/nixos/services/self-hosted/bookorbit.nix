@@ -1,10 +1,4 @@
 { config, ... }:
-
-let
-  bookorbitJwtSecret = "5de2f0d5ecf97f36ab8d4529835b0ea218bcddbb921541db6aa12d4d4715b4b2";
-  bookorbitSetupToken = "8b84673e00b61ed728afe5d468313964";
-  bookorbitDbPassword = "788fef678f6ba45983fe842f710e2e68d5a5227b7d4b3a54";
-in
 {
   virtualisation.podman.enable = true;
 
@@ -19,6 +13,9 @@ in
       volumes = [
         "/workspace/services/bookorbit/books:/books"
         "/workspace/services/bookorbit/data/app:/data"
+        "/run/secrets/bookorbit-postgres-password:/run/secrets/postgres-password:ro"
+        "/run/secrets/bookorbit-jwt-secret:/run/secrets/jwt-secret:ro"
+        "/run/secrets/bookorbit-setup-bootstrap-token:/run/secrets/setup-bootstrap-token:ro"
       ];
       environment = {
         NODE_ENV = "production";
@@ -26,10 +23,13 @@ in
         POSTGRES_HOST = "bookorbit-db";
         POSTGRES_PORT = "5432";
         POSTGRES_USER = "bookorbit";
-        POSTGRES_PASSWORD = bookorbitDbPassword;
+        POSTGRES_PASSWORD = "";
+        POSTGRES_PASSWORD_FILE = "/run/secrets/postgres-password";
         POSTGRES_DB = "bookorbit";
-        JWT_SECRET = bookorbitJwtSecret;
-        SETUP_BOOTSTRAP_TOKEN = bookorbitSetupToken;
+        JWT_SECRET = "";
+        JWT_SECRET_FILE = "/run/secrets/jwt-secret";
+        SETUP_BOOTSTRAP_TOKEN = "";
+        SETUP_BOOTSTRAP_TOKEN_FILE = "/run/secrets/setup-bootstrap-token";
         APP_URL = "http://localhost:3004";
         TZ = "Europe/Moscow";
         PUID = "1000";
@@ -48,10 +48,11 @@ in
       autoStart = true;
       volumes = [
         "/workspace/services/bookorbit/data/postgres:/var/lib/postgresql/data"
+        "/run/secrets/bookorbit-postgres-password-db:/run/secrets/postgres-password:ro"
       ];
       environment = {
         POSTGRES_USER = "bookorbit";
-        POSTGRES_PASSWORD = bookorbitDbPassword;
+        POSTGRES_PASSWORD_FILE = "/run/secrets/postgres-password";
         POSTGRES_DB = "bookorbit";
         PGDATA = "/var/lib/postgresql/data/pgdata";
       };
@@ -81,6 +82,17 @@ in
     "d /workspace/services/bookorbit/data/app       0775 1000 1000 - -"
     "d /workspace/services/bookorbit/data/postgres  0775 999 999 - -"
   ];
+
+  # Containers require the runtime secret installation unit, so they cannot
+  # start before SOPS has materialized their mounted credential files.
+  systemd.services."podman-bookorbit" = {
+    after = [ "sops-install-secrets.service" ];
+    requires = [ "sops-install-secrets.service" ];
+  };
+  systemd.services."podman-bookorbit-db" = {
+    after = [ "sops-install-secrets.service" ];
+    requires = [ "sops-install-secrets.service" ];
+  };
 
   # Create the Podman network only after the Podman socket is ready.
   systemd.services.create-bookorbit-network = {

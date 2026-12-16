@@ -1,6 +1,6 @@
 # Architecture decision records
 
-These records reconstruct decisions from the implementation and Git history. They distinguish evidence from rationale; a commit that proves a change does not necessarily prove why it was made.
+These records preserve decisions with evidence. Historical records reconstruct implementation changes from Git history and distinguish evidence from rationale; a commit that proves a change does not necessarily prove why it was made. Current records capture explicit maintainer decisions and are not presented as historical rationale.
 
 ## Confidence labels
 
@@ -17,6 +17,7 @@ Each ADR uses the same sections: context, decision, alternatives, consequences, 
 - [ADR-0003: Separate workspace storage for build activity](0003-workspace-build-storage.md)
 - [ADR-0004: Miniflux replaces FreshRSS](0004-miniflux-replaces-freshrss.md)
 - [ADR-0005: Podman OCI containers for self-hosted services](0005-podman-oci-services.md)
+- [ADR-0006: SOPS + age for service credentials](0006-sops-age-secrets.md)
 
 ## Current maintainer direction
 
@@ -25,4 +26,4 @@ These are current confirmed instructions, not reconstructed historical rationale
 - Keep one agent-neutral root `AGENTS.md`; do not add agent-specific instruction files.
 - Design toward multi-host support without broad refactoring in unrelated work.
 - Keep application container `latest` tags intentional.
-- Handle secret management in a separate task without selecting a solution here.
+- Use SOPS + age with sops-nix for service credentials; complete age identity and encrypted payload setup before activation.

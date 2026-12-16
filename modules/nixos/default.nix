@@ -7,5 +7,6 @@ _:
     ./gaming/default.nix
     ./storage/default.nix
     ./services/self-hosted/default.nix
+    ./secrets.nix
   ];
 }

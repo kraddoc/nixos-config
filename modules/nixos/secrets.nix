@@ -1,0 +1,71 @@
+{ config, lib, ... }:
+
+let
+  secretsFile = ../../secrets/secrets.yaml;
+  # Keep host evaluation possible until the encrypted payload is provisioned.
+  encryptedSecretsAvailable = builtins.pathExists secretsFile;
+in
+{
+  sops.age.keyFile = "/var/lib/sops-nix/key.txt";
+  sops.age.generateKey = false;
+  sops.useSystemdActivation = true;
+}
+// lib.optionalAttrs encryptedSecretsAvailable {
+  sops.defaultSopsFile = secretsFile;
+
+  sops.secrets = {
+    "bookorbit-postgres-password" = {
+      key = "bookorbit_postgres_password";
+      owner = "1000";
+      group = "1000";
+      mode = "0400";
+      restartUnits = [ "podman-bookorbit.service" ];
+    };
+    "bookorbit-postgres-password-db" = {
+      key = "bookorbit_postgres_password";
+      owner = "999";
+      group = "999";
+      mode = "0400";
+      restartUnits = [ "podman-bookorbit-db.service" ];
+    };
+    "bookorbit-jwt-secret" = {
+      key = "bookorbit_jwt_secret";
+      owner = "1000";
+      group = "1000";
+      mode = "0400";
+      restartUnits = [ "podman-bookorbit.service" ];
+    };
+    "bookorbit-setup-bootstrap-token" = {
+      key = "bookorbit_setup_bootstrap_token";
+      owner = "1000";
+      group = "1000";
+      mode = "0400";
+      restartUnits = [ "podman-bookorbit.service" ];
+    };
+    "miniflux-postgres-password" = {
+      key = "miniflux_postgres_password";
+      owner = "999";
+      group = "999";
+      mode = "0400";
+      restartUnits = [ "podman-miniflux-db.service" ];
+    };
+    "miniflux-admin-password" = {
+      key = "miniflux_admin_password";
+      owner = "65534";
+      group = "65534";
+      mode = "0400";
+      restartUnits = [ "podman-miniflux.service" ];
+    };
+  };
+
+  sops.templates."miniflux-database-url" = {
+    content =
+      "postgres://miniflux:${config.sops.placeholder.miniflux-postgres-password}"
+      + "@miniflux-db:5432/miniflux?sslmode=disable";
+    path = "/run/secrets/miniflux-database-url";
+    mode = "0400";
+    uid = 65534;
+    gid = 65534;
+    restartUnits = [ "podman-miniflux.service" ];
+  };
+}

@@ -39,7 +39,7 @@ This guide distinguishes patterns visible in the active configuration from the m
 - The existing container pattern uses `virtualisation.oci-containers` with Podman, explicit ports/environment/volumes, and tmpfiles rules for host data directories.
 - Add explicit systemd dependencies or a custom Podman network only when required, following the BookOrbit/Miniflux examples.
 - Application image tags intentionally use `latest`; preserve that policy unless the maintainer changes it. Current pull behavior and implications are documented in [operations](operations.md).
-- Never place plaintext credentials in a new service module. See [secrets](secrets.md).
+- Never place plaintext credentials in a service module. Declare service credentials through `modules/nixos/secrets.nix`, set runtime ownership and permissions, and mount secret paths read-only. See [secrets](secrets.md).
 
 ## Storage
 

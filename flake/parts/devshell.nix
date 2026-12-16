@@ -9,6 +9,8 @@ _:
         deadnix
         nixfmt-tree
         statix
+        sops
+        age
       ];
     };
   };

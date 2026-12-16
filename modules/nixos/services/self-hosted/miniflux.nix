@@ -27,26 +27,31 @@ _:
       ports = [ "3003:8080" ];
       pull = "newer";
       dependsOn = [ "miniflux-db" ];
+      volumes = [
+        "/run/secrets/miniflux-database-url:/run/secrets/database-url:ro"
+        "/run/secrets/miniflux-admin-password:/run/secrets/admin-password:ro"
+      ];
       environment = {
         TZ = "Europe/Moscow";
-        DATABASE_URL = "postgres://miniflux:cV4JqbU47XaWeqI8YJBxA6HYfPm84lMi@miniflux-db/miniflux?sslmode=disable";
+        DATABASE_URL_FILE = "/run/secrets/database-url";
         RUN_MIGRATIONS = "1";
         CREATE_ADMIN = "1";
         ADMIN_USERNAME = "admin";
-        ADMIN_PASSWORD = "15NLjmjlSGbhes5vrJ2lOEIIYeprCtj6";
+        ADMIN_PASSWORD_FILE = "/run/secrets/admin-password";
       };
     };
 
     containers.miniflux-db = {
       image = "docker.io/postgres:18";
-      environment = {
-        POSTGRES_USER = "miniflux";
-        POSTGRES_PASSWORD = "cV4JqbU47XaWeqI8YJBxA6HYfPm84lMi";
-        POSTGRES_DB = "miniflux";
-      };
       volumes = [
         "/workspace/services/miniflux/db:/var/lib/postgresql"
+        "/run/secrets/miniflux-postgres-password:/run/secrets/postgres-password:ro"
       ];
+      environment = {
+        POSTGRES_USER = "miniflux";
+        POSTGRES_PASSWORD_FILE = "/run/secrets/postgres-password";
+        POSTGRES_DB = "miniflux";
+      };
     };
   };
 
@@ -55,4 +60,13 @@ _:
     "d /workspace/services/miniflux           0755 root          root          - -"
     "d /workspace/services/miniflux/db        0700 miniflux-db   miniflux-db   - -"
   ];
+
+  systemd.services."podman-miniflux" = {
+    after = [ "sops-install-secrets.service" ];
+    requires = [ "sops-install-secrets.service" ];
+  };
+  systemd.services."podman-miniflux-db" = {
+    after = [ "sops-install-secrets.service" ];
+    requires = [ "sops-install-secrets.service" ];
+  };
 }

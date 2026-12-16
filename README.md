@@ -8,7 +8,7 @@ Start with:
 - [Conventions](docs/conventions.md): where changes belong and how modules are composed.
 - [Workflows](docs/workflows.md): formatting, static analysis, evaluation, builds, updates, deployment, and rollback.
 - [Operations](docs/operations.md): storage, container services, network exposure, and data persistence.
-- [Secrets](docs/secrets.md): current credential exposure and required handling.
+- [Secrets](docs/secrets.md): SOPS + age setup, runtime delivery, and credential handling.
 - [Decision records](docs/decisions/README.md): historical evidence and confidence labels.
 
 Repository-wide instructions for coding agents and contributors are in [AGENTS.md](AGENTS.md).
@@ -28,4 +28,4 @@ nix build .#checks.x86_64-linux.nixos-irkalla
 
 These commands have different effects: formatting changes files; static analysis and `nix flake check --no-build` do not build or activate the system; `nix build` builds the system check without activating it. Deployment and rollback are covered in [workflows](docs/workflows.md). Do not run a switch or update-and-switch command unless the maintainer has authorized deployment.
 
-The configuration intentionally uses `latest` tags for application containers. Credentials currently appear in service module source; see [secrets](docs/secrets.md). No secret values belong in documentation.
+The configuration intentionally uses `latest` tags for application containers. BookOrbit and Miniflux now reference SOPS-provisioned runtime files. The encrypted payload and age recipients still require maintainer setup; see [secrets](docs/secrets.md). No secret values belong in documentation.
