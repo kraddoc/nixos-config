@@ -1,57 +1,128 @@
-# How this configuration is put together
+# Architecture
 
-This is the longer guide to my NixOS setup. The short version: one flake describes the `irkalla` computer, NixOS manages the machine, and Home Manager manages my `nergal` account.
+## Status and direction
 
-## The machine and the software
+**Implemented:** one NixOS host, `irkalla`, on `x86_64-linux`; Home Manager manages the `nergal` user profile through the NixOS module.
 
-The system modules configure the machine itself: boot and hardware defaults, GNOME and GDM, audio, networking, Steam, storage, and containerized services. The self-hosted service modules currently configure BookOrbit, Miniflux, Redlib, and YTZero.
+**Intended direction:** support multiple hosts by keeping hardware and machine-specific choices in each `hosts/<hostname>/` definition and composing reusable NixOS and Home Manager modules explicitly. The current tree is not fully host-neutral: the network module sets the hostname to `irkalla`, several paths and aliases name `nergal` or `irkalla`, and the root module trees are currently composed as one profile. No broad multi-host refactor is included here.
 
-Home Manager configures the programs I use day to day. That includes Zsh with Starship, Ghostty, Neovim through `nvf`, and tools such as `eza`, `fzf`, `ripgrep`, `fd`, `bat`, `zoxide`, and `bottom`. Development packages include the .NET 10 SDK and Godot Mono. Application modules also cover Prism Launcher and Proton, Spotify, mpv, GIMP, browsers, Telegram, OnlyOffice, and Obsidian. The modules make it possible to see where each program is configured without putting every setting in one large file.
+## Flake composition
 
-The workspace module mounts `/workspace` and prepares directories for model data and build caches. There is also an Ollama system module under `modules/nixos/ai/`, but it is not imported by the active NixOS module list. The Home Manager AI module is imported separately. I keep that distinction explicit because changing which Ollama service is enabled would change system behavior.
+`flake.nix` uses Flake Parts and explicitly imports:
 
-## How a rebuild is assembled
+- `flake/parts/hosts.nix`: constructs `nixosConfigurations.irkalla` using `nixpkgs.lib.nixosSystem`, passes `inputs` in `specialArgs`, and loads `hosts/irkalla/default.nix`.
+- `flake/parts/checks.nix`: exposes the host's `system.build.toplevel` as `checks.nixos-irkalla`.
+- `flake/parts/devshell.nix`: defines the `nixfmt-tree` formatter and a shell containing `nixfmt-tree`, `statix`, and `deadnix`.
 
-`flake.nix` declares the external inputs and loads three flake-parts modules from `flake/parts/`:
+The per-system output is limited to `x86_64-linux`. The active check is a system toplevel derivation; `nix flake check --no-build` evaluates the check without building it.
 
-- `hosts.nix` creates the `nixosConfigurations.irkalla` output.
-- `checks.nix` exposes the system build as a flake check.
-- `devshell.nix` defines the formatter and development tools.
+## Host and module graph
 
-The host output imports `hosts/irkalla/default.nix`. That file combines the generated hardware configuration, shared NixOS modules, and Home Manager. It passes flake inputs into both module systems for modules that use external packages or modules.
+The active host file imports generated hardware settings, the NixOS module root, and Home Manager's NixOS integration. It passes `inputs` to Home Manager and configures `home-manager.users.nergal` from the Home Manager root. Home Manager uses the global package set and NixOS user packages.
 
-The root module files explicitly import their feature groups. For example, `modules/nixos/default.nix` assembles core, network, gaming, storage, and self-hosted-service modules. `modules/home-manager/default.nix` assembles the user profile and its application groups. Imports are explicit so an inactive directory does not silently become part of the machine.
+The actual imports are:
 
 ```text
-flake.nix                    inputs and flake-parts entry point
-flake/parts/                 host output, checks, and dev shell
-hosts/irkalla/               this machine's hardware and module composition
-modules/nixos/               operating-system and service settings
-modules/home-manager/        programs and settings for my user account
-docs/                        project documentation
+flake.nix
+├── flake/parts/hosts.nix
+│   └── hosts/irkalla/default.nix
+│       ├── hosts/irkalla/hardware-configuration.nix
+│       │   └── NixOS installer scan module
+│       ├── modules/nixos/default.nix
+│       │   ├── core/default.nix
+│       │   │   ├── boot.nix
+│       │   │   ├── fonts.nix
+│       │   │   ├── hardware.nix
+│       │   │   ├── input.nix
+│       │   │   ├── locale.nix
+│       │   │   ├── nix.nix
+│       │   │   ├── packages.nix
+│       │   │   ├── services.nix
+│       │   │   ├── sound.nix
+│       │   │   ├── swapfile.nix
+│       │   │   ├── time.nix
+│       │   │   ├── users.nix
+│       │   │   └── version.nix
+│       │   ├── network/default.nix
+│       │   │   ├── zapret.nix ── zapret-module.nix
+│       │   │   ├── networking.nix
+│       │   │   └── amnezia.nix
+│       │   ├── gaming/default.nix ── steam.nix
+│       │   ├── storage/default.nix ── workspace.nix
+│       │   └── services/self-hosted/default.nix
+│       │       ├── yt-zero.nix
+│       │       ├── redlib.nix
+│       │       ├── miniflux.nix
+│       │       └── bookorbit.nix
+│       └── Home Manager NixOS module
+│           └── modules/home-manager/default.nix
+│               ├── users/nergal.nix
+│               ├── home-manager.nix
+│               ├── user-directories.nix
+│               ├── cli/default.nix
+│               │   ├── nh.nix, git.nix, utility.nix
+│               │   └── fastfetch.nix, yt-dlp.nix
+│               ├── shell/default.nix
+│               │   ├── starship.nix
+│               │   └── zsh/default.nix
+│               │       └── core.nix, aliases.nix, functions.nix
+│               │           history.nix, plugins.nix
+│               ├── terminal/default.nix ── ghostty.nix
+│               ├── web/default.nix
+│               │   ├── messengers/default.nix ── telegram.nix
+│               │   ├── qbittorrent/default.nix
+│               │   │   └── package.nix, autostart.nix
+│               │   │       categories.nix, config.nix
+│               │   ├── thunderbird.nix
+│               │   └── helium.nix
+│               ├── misc/default.nix ── cheatsheet.nix, utility.nix
+│               ├── tui/default.nix
+│               │   ├── yazi.nix
+│               │   └── nvim/default.nix ── nvim.nix
+│               ├── office/default.nix ── onlyoffice.nix, obsidian.nix
+│               ├── media/default.nix
+│               │   └── mpv.nix, gimp.nix, spotify.nix
+│               │       misc.nix, photocraft.nix
+│               ├── gaming/default.nix ── prism.nix, proton.nix
+│               └── development/default.nix
+│                   └── godot.nix, dotnet.nix, zed.nix, codex.nix
+├── flake/parts/checks.nix
+└── flake/parts/devshell.nix
 ```
 
-The hardware file was generated by `nixos-generate-config`. It contains machine-specific device identifiers and filesystem layout; shared system settings belong in the NixOS modules instead.
+The paths shown for Home Manager are the active category aggregators. Each aggregator explicitly imports its leaf modules. No AI-specific module group is active; general AI/ML cache paths remain in the workspace configuration.
 
-## Packages and dependencies
+## Responsibilities
 
-I use Nix flakes for dependencies and package management. `flake.nix` names the inputs, and `flake.lock` records the exact revisions used by a build. Nixpkgs is the main package set. Home Manager follows that same nixpkgs input, and other inputs follow it where appropriate, which helps keep package versions aligned.
+- **Host definition:** selects generated hardware and the module roots for the machine; integrates Home Manager.
+- **NixOS modules:** configure boot, hardware defaults, GNOME/GDM, audio, networking, Steam, storage, and self-hosted Podman containers.
+- **Home Manager modules:** configure user identity and directories, shell and terminal, CLI/TUI tools, desktop apps, and development applications.
+- **Hardware configuration:** generated device/kernel/filesystem setup for this machine. Shared policy belongs in the NixOS module tree; the generated file itself has a stale comment referring to `/etc/nixos/configuration.nix`.
 
-Some inputs add modules or source material rather than standalone applications. `nvf` supplies the Neovim module, `helium-flake` supplies the Helium browser module, `spicetify-nix` configures Spotify, and `modern-glass` provides mpv scripts and fonts. I update dependencies deliberately with `nix flake update` and review the resulting lock-file changes.
+The host's `system.stateVersion` and the Home Manager `home.stateVersion` are separately declared. Neither is a package version selector.
 
-## My workflow
+## Inputs and actual use
 
-From the repository root:
+`flake.lock` pins flake inputs. The declarations and module references show these uses:
 
-```sh
-nix develop                         # enter the maintenance tool shell
-nix fmt                             # format Nix files using nixfmt-tree
-nix flake check --no-build          # evaluate outputs and check definitions
-nix build .#checks.x86_64-linux.nixos-irkalla
-nxsw                                # build and activate this host
-nxupd                               # update flake inputs, then build and activate
-```
+| Input | Use |
+|---|---|
+| `nixpkgs` | NixOS constructor and package set; follows `nixos-unstable`. |
+| `flake-parts` | Flake output composition. |
+| `home-manager` | NixOS integration for the `nergal` profile. |
+| `helium-flake` | Home Manager module for Helium. |
+| `nvf` | Home Manager module for Neovim. |
+| `spicetify-nix` | Home Manager Spotify module and extension packages. |
+| `modern-glass` | Non-flake source providing mpv scripts and fonts. |
 
-The development shell provides `nixfmt-tree`, `statix`, and `deadnix`. The flake check builds the NixOS toplevel; `--no-build` evaluates the flake and check definitions without building derivations. This is system configuration rather than an application, so there is no separate unit-test suite. Evaluation and building the system are the main checks I use before switching.
+Home Manager and the application flakes follow the main nixpkgs input where declared; Flake Parts' nixpkgs library follows it as well. There are no declared overlays. Inline package overrides and a custom Zapret derivation are described in [conventions](conventions.md).
 
-`nxsw` and `nxupd` are Zsh aliases. They pass the repository path and `-H irkalla` to `nh` explicitly, so the rebuild does not depend on the current directory or an inferred host name.
+## Storage and service relationships
+
+The generated host configuration mounts Btrfs for root, home, and Nix, and a VFAT EFI partition. The NixOS storage module mounts a separate XFS filesystem at `/workspace`. Nix build directories, temporary paths, general AI/ML caches, and service data are placed below that mount. The exact persistent paths and mount dependency are in [operations](operations.md).
+
+Self-hosted applications run as Podman OCI containers. BookOrbit uses a dedicated Podman network and PostgreSQL-compatible pgvector database; Miniflux uses PostgreSQL on the default Podman network; YTZero stores its data under `/workspace/services`; Redlib has no configured bind mount. Port mappings, update behavior, and backup status are in [operations](operations.md).
+
+## Multi-host target
+
+For a future host, the intended boundary is a distinct `hosts/<hostname>/default.nix` that imports that host's hardware configuration and explicitly selects reusable modules. Host-specific identifiers, storage UUIDs, and machine-dependent service choices should be supplied at that boundary or through narrowly scoped host modules. Shared modules should not silently assume a particular hostname. The current implementation still contains such assumptions; this describes direction, not implemented behavior.

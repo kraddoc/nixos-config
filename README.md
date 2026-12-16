@@ -1,30 +1,31 @@
-# My NixOS configuration
+# NixOS configuration
 
-This repository is how I configure my personal NixOS machine, `irkalla`, and my desktop environment. I use Nix to describe the operating system, services, packages, and user applications together, so I can review changes and rebuild the machine from one versioned configuration.
+This repository declaratively configures the NixOS workstation `irkalla` and the `nergal` Home Manager profile. The current configuration has one host. The intended direction is to support additional hosts through explicit host definitions and shared modules; this repository has not yet completed that refactoring.
 
-## What I use
+Start with:
 
-The base system runs GNOME with GDM, NetworkManager, PipeWire, and Steam. Home Manager configures my `nergal` account: Zsh and Starship, Ghostty, Neovim, and the command-line tools and desktop applications I use for development, media, gaming, communication, and office work.
+- [Architecture](docs/architecture.md): active flake composition, module graph, inputs, and intended multi-host shape.
+- [Conventions](docs/conventions.md): where changes belong and how modules are composed.
+- [Workflows](docs/workflows.md): formatting, static analysis, evaluation, builds, updates, deployment, and rollback.
+- [Operations](docs/operations.md): storage, container services, network exposure, and data persistence.
+- [Secrets](docs/secrets.md): current credential exposure and required handling.
+- [Decision records](docs/decisions/README.md): historical evidence and confidence labels.
 
-I also run a small set of self-hosted services as containers. The configuration includes a dedicated workspace for model data and development caches. The individual modules are grouped by what they configure; see [the architecture guide](docs/architecture.md) for the full map and notable details.
+Repository-wide instructions for coding agents and contributors are in [AGENTS.md](AGENTS.md).
 
-## How I approach the configuration
+## Quick commands
 
-I prefer small, explicit modules organized by responsibility. Host-specific hardware and machine choices stay with the host; reusable operating-system and user settings live in separate module trees. Flake inputs are pinned in `flake.lock`, and modules are imported deliberately rather than discovered automatically. That keeps it clear which settings make up the active system.
-
-I keep the setup personal rather than aiming for a universal desktop profile. When a feature is disabled or no longer used, I remove its inactive module instead of leaving commented package lists around. I try to keep the running configuration reproducible while making changes easy to inspect before I switch generations.
-
-## Rebuild and maintain
-
-Run these from the repository root:
+From the repository root:
 
 ```sh
-nix develop                         # formatting and linting tools
-nix fmt                             # format Nix files
-nix flake check --no-build          # evaluate flake outputs and checks
+nix develop
+nix fmt
+nix develop -c statix check
+nix develop -c deadnix
+nix flake check --no-build
 nix build .#checks.x86_64-linux.nixos-irkalla
-nxsw                                # build and activate irkalla
-nxupd                               # update inputs, then build and activate
 ```
 
-`nxsw` and `nxupd` are Zsh aliases configured to pass this flake directory and the `irkalla` host name explicitly to `nh`. See [the architecture guide](docs/architecture.md) for how the flake is assembled, how dependencies are pinned, and what the checks cover.
+These commands have different effects: formatting changes files; static analysis and `nix flake check --no-build` do not build or activate the system; `nix build` builds the system check without activating it. Deployment and rollback are covered in [workflows](docs/workflows.md). Do not run a switch or update-and-switch command unless the maintainer has authorized deployment.
+
+The configuration intentionally uses `latest` tags for application containers. Credentials currently appear in service module source; see [secrets](docs/secrets.md). No secret values belong in documentation.
