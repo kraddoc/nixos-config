@@ -16,6 +16,5 @@ _:
     ./media/default.nix
     ./gaming/default.nix
     ./development/default.nix
-    ./ai/default.nix
   ];
 }

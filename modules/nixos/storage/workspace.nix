@@ -27,7 +27,6 @@ in
     "d /workspace/ai 0750 ${mainUser} ${mainGroup} - -"
     "d /workspace/ai/models 0750 ${mainUser} ${mainGroup} - -"
     "d /workspace/ai/checkpoints 0750 ${mainUser} ${mainGroup} - -"
-    "d /workspace/ai/ollama 2775 ${mainUser} ${mainGroup} - -"
 
     # Build zone
     "d /workspace/build 0755 ${mainUser} ${mainGroup} - -"
@@ -68,7 +67,6 @@ in
     # ---- AI & ML ----
     HUGGINGFACE_HUB_CACHE = "/workspace/ai/models";
     TRANSFORMERS_CACHE = "/workspace/ai/models";
-    OLLAMA_MODELS = "/workspace/ai/ollama";
     PIP_CACHE_DIR = "/workspace/build/pip";
     PIPENV_CACHE_DIR = "/workspace/build/pipenv";
 
