@@ -2,11 +2,11 @@
 
 ## Current status
 
-BookOrbit and Miniflux no longer contain credential values in their active Nix service modules. `modules/nixos/secrets.nix` integrates sops-nix and the service modules refer to runtime files. The encrypted payload `secrets/secrets.yaml`, valid age recipients, and the host's private age identity are not present yet.
+BookOrbit and Miniflux no longer contain credential values in their active Nix service modules. `modules/nixos/secrets.nix` integrates sops-nix and the service modules refer to runtime files. The encrypted payload `secrets/secrets.yaml`, valid age recipients, and the host's private age identity are not present yet. An explicit NixOS assertion blocks system building until the encrypted payload is present; secret declarations are no longer silently omitted.
 
 The BookOrbit and Miniflux credentials formerly in Nix source are treated as compromised. Removing their literals from the working tree does not remove them from Git history, existing clones, backups, or any system generations built from the old configuration. No credentials have been rotated and no Git history has been rewritten.
 
-**Do not activate this configuration until secret provisioning is complete.** The container units require `sops-install-secrets.service`; sops-nix creates that unit when secret declarations are active. Since the encrypted file is currently absent, the container units cannot start successfully. This deliberate fail-closed dependency prevents them from starting with missing secret files.
+**Do not activate this configuration until secret provisioning is complete.** At the exact locked sops-nix revision, `sops-install-secrets.service` is created only when `sops.secrets` is nonempty and `sops.useSystemdActivation` is true. With no encrypted payload, the explicit assertion blocks host evaluation, preventing a system generation from being built or activated. Once provisioned, the unit runs before `sysinit.target`; dependent containers additionally require it and are ordered after it. Decryption failure propagates through systemd dependencies.
 
 ## Design and file layout
 
@@ -21,17 +21,18 @@ modules/nixos/
 
 The flake imports the official `sops-nix` NixOS module in `hosts/irkalla/default.nix`. `modules/nixos/secrets.nix` sets `/var/lib/sops-nix/key.txt` as the age identity path, disables automatic key generation, and uses systemd activation. It only declares a SOPS input file and outputs when `secrets/secrets.yaml` exists.
 
-The intended encrypted YAML contains these logical keys; values must be transferred from a controlled source without printing them or writing a plaintext file into the repository:
+The encrypted YAML must contain these logical keys; values must be transferred from a controlled source without printing them or writing a plaintext file into the repository:
 
 - `bookorbit_postgres_password`
 - `bookorbit_jwt_secret`
 - `bookorbit_setup_bootstrap_token`
 - `miniflux_postgres_password`
 - `miniflux_admin_password`
+- `miniflux_database_url`
 
-BookOrbit's existing database password is one logical entry, with two runtime copies for different container UIDs. The old Miniflux database URL and PostgreSQL password were checked in memory and match; one `miniflux_postgres_password` entry is used by PostgreSQL and the generated database URL.
+BookOrbit's existing database password is one logical entry, with two runtime copies for different container UIDs. Miniflux stores the complete database URL as a separate encrypted value and mounts it directly, avoiding raw password interpolation into a URL. Its URI user/password components must already be percent-encoded according to URI rules before encryption. Keep its password synchronized with `miniflux_postgres_password`; the previous values matched when compared in memory. Do not derive the URL by raw string concatenation. This configuration does not perform URL encoding; validate the encrypted URL privately before deployment.
 
-SOPS encrypts the data before it is tracked. At NixOS activation, sops-nix decrypts it using the host identity and places restricted files under `/run/secrets`; the Miniflux database URL template is rendered at `/run/secrets/miniflux-database-url`. Secret values are not read during Nix evaluation and do not enter Nix derivations or generated container environment values. The implementation follows the documented sops-nix NixOS module, `sops.secrets`, `sops.templates`, and `sops.age.keyFile` interfaces ([sops-nix README](https://github.com/Mic92/sops-nix/blob/master/README.md), [sops-nix options](https://dl.thalheim.io/)).
+SOPS encrypts the data before it is tracked. At NixOS activation, sops-nix decrypts it using the host identity and places restricted files under `/run/secrets`. Secret values are not read during Nix evaluation and do not enter Nix derivations or generated container environment values. The implementation follows the documented sops-nix NixOS module, `sops.secrets`, and `sops.age.keyFile` interfaces ([sops-nix at the locked revision](https://github.com/Mic92/sops-nix/tree/c60841d57ffe90c58b845298e873b63cca15afdd), [sops-nix options](https://dl.thalheim.io/)).
 
 ## Age recipients and host identity
 
@@ -93,13 +94,13 @@ The app's secret files are owned by its configured UID/GID 1000; the database co
 
 ### Miniflux
 
-The Miniflux application reads `DATABASE_URL_FILE` and `ADMIN_PASSWORD_FILE`. sops-nix builds the database URL template at runtime from `miniflux_postgres_password`; the database container reads that same logical value through `POSTGRES_PASSWORD_FILE`. The admin secret is owned by the current Miniflux container UID/GID 65534; verify this if the `latest` image changes. See the [Miniflux manual](https://miniflux.app/miniflux.1.html) and the [official PostgreSQL image documentation](https://github.com/docker-library/docs/blob/master/postgres/README.md).
+The Miniflux application reads `DATABASE_URL_FILE` and `ADMIN_PASSWORD_FILE`. Its complete URL is an encrypted `miniflux_database_url` mounted at runtime; no password interpolation occurs in Nix. The database container separately reads `miniflux_postgres_password` via `POSTGRES_PASSWORD_FILE`. Keep the credentials synchronized. The Miniflux image declares `USER 65534`; PostgreSQL 18 creates UID/GID 999. BookOrbit documents PUID/PGID defaults of 1000:1000; its app-owned secrets use that UID/GID, and the PostgreSQL-compatible database uses 999:999. Files are mode `0400` and mounted read-only. Verify users again if the intentional `latest` tags move. See [Miniflux's Dockerfile](https://github.com/miniflux/v2/blob/main/packaging/docker/alpine/Dockerfile), [PostgreSQL's image Dockerfile](https://github.com/docker-library/postgres/blob/master/18/bookworm/Dockerfile), and [BookOrbit's installation documentation](https://bookorbit.app/installation).
 
 The configured `CREATE_ADMIN` option creates the initial account; changing `ADMIN_PASSWORD_FILE` does not by itself rotate a password in an already-initialized Miniflux database. Rotate the application account through a verified application-supported procedure, not by editing only the secret.
 
-Each affected Podman systemd unit has `Requires=` and `After=` dependencies on `sops-install-secrets.service`. Secret declarations and templates request restarts of only the relevant container unit when their material changes. Do not print service environments or decrypted files while debugging.
+Each affected Podman systemd unit has `Requires=` and `After=` dependencies on `sops-install-secrets.service`. Individual secret declarations request restarts of only their relevant container units when secret material changes. Do not print service environments or decrypted files while debugging.
 
-File-based delivery keeps the secret contents out of Nix store paths and generated container environment variables. It does not make values invisible at runtime: the application/database process can read its mounted secret, and a process may retain the value in memory. The official PostgreSQL entrypoint also consumes `POSTGRES_PASSWORD_FILE` to initialize PostgreSQL; host root and the container's privileged control path remain trusted.
+File-based delivery keeps the secret contents out of Nix store paths and generated container environment variables. It does not make values invisible at runtime: the application/database process can read its mounted secret, and a process may retain the value in memory. The official PostgreSQL entrypoint consumes `POSTGRES_PASSWORD_FILE` during initial database initialization. Changing the SOPS file alone does not change the role password in an existing persistent database. Coordinate role changes with database state and both service configurations. No database rotation is performed here.
 
 ## Adding a future service secret
 

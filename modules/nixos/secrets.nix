@@ -1,4 +1,4 @@
-{ config, lib, ... }:
+{ lib, ... }:
 
 let
   secretsFile = ../../secrets/secrets.yaml;
@@ -9,6 +9,13 @@ in
   sops.age.keyFile = "/var/lib/sops-nix/key.txt";
   sops.age.generateKey = false;
   sops.useSystemdActivation = true;
+
+  assertions = [
+    {
+      assertion = encryptedSecretsAvailable;
+      message = "Provision secrets/secrets.yaml before building or activating this host configuration; BookOrbit and Miniflux require SOPS secrets.";
+    }
+  ];
 }
 // lib.optionalAttrs encryptedSecretsAvailable {
   sops.defaultSopsFile = secretsFile;
@@ -56,16 +63,12 @@ in
       mode = "0400";
       restartUnits = [ "podman-miniflux.service" ];
     };
-  };
-
-  sops.templates."miniflux-database-url" = {
-    content =
-      "postgres://miniflux:${config.sops.placeholder.miniflux-postgres-password}"
-      + "@miniflux-db:5432/miniflux?sslmode=disable";
-    path = "/run/secrets/miniflux-database-url";
-    mode = "0400";
-    uid = 65534;
-    gid = 65534;
-    restartUnits = [ "podman-miniflux.service" ];
+    "miniflux-database-url" = {
+      key = "miniflux_database_url";
+      owner = "65534";
+      group = "65534";
+      mode = "0400";
+      restartUnits = [ "podman-miniflux.service" ];
+    };
   };
 }

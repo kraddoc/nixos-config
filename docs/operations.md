@@ -18,7 +18,7 @@ Systemd tmpfiles creates the workspace subdirectories and sets ownership. The ru
 
 ## Container architecture
 
-The active self-hosted modules use NixOS OCI containers with Podman. BookOrbit and Miniflux require sops-nix to provision their read-only secret-file mounts before their systemd container units start; see [secrets](secrets.md). The encrypted payload and valid age recipient setup are pending, so those units cannot start until that setup is complete.
+The active self-hosted modules use NixOS OCI containers with Podman. BookOrbit and Miniflux require sops-nix to provision their read-only secret-file mounts before their systemd container units start; see [secrets](secrets.md). A NixOS assertion blocks building the host while the encrypted payload is absent; provision it before evaluation or deployment.
 
 | Service | Image policy | Host mapping | Persistent host data | Dependency/network |
 |---|---|---:|---|---|
@@ -31,7 +31,7 @@ The active self-hosted modules use NixOS OCI containers with Podman. BookOrbit a
 
 The `latest` tags and `pull = "newer"` behavior are intentional maintainer policy. They allow container updates to follow upstream tags as the containers are next pulled/rebuilt; they do not provide immutable image reproducibility. Database tags are also mutable tags, even where they include a major version.
 
-BookOrbit receives its database password, JWT signing secret, and bootstrap token as read-only mounted files. Miniflux reads its database URL and admin password from mounted files; a sops-nix runtime template builds the URL from the database-password secret. PostgreSQL containers use their supported `POSTGRES_PASSWORD_FILE` interface. Secret changes request a restart of the affected container unit. This avoids putting credential values in the generated container environment, but application and database processes can still read the files or hold values in memory. The current setup intentionally does not rotate credentials or alter persistent database state.
+BookOrbit receives its database password, JWT signing secret, and bootstrap token as read-only mounted files. Miniflux reads a complete encrypted database URL and admin password from mounted files; the URL is not assembled by string concatenation. PostgreSQL containers use their supported `POSTGRES_PASSWORD_FILE` interface. That file initializes a new database only; changing it does not change the password of an already-persisted PostgreSQL role. Secret changes request restarts only for affected container units. Application and database processes can still read mounted files or retain values in memory. No credentials or persistent database state were changed.
 
 ## Ports and network exposure
 
