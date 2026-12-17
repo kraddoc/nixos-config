@@ -26,4 +26,4 @@ These are current confirmed instructions, not reconstructed historical rationale
 - Keep one agent-neutral root `AGENTS.md`; do not add agent-specific instruction files.
 - Design toward multi-host support without broad refactoring in unrelated work.
 - Keep application container `latest` tags intentional.
-- Use SOPS + age with sops-nix for service credentials; complete age identity and encrypted payload setup before activation.
+- Use SOPS + age with sops-nix for service credentials. The encrypted payload and recipient configuration are present in the repository; the host private identity must be provisioned securely on the host and recovery arrangements should be verified before relying on them.
