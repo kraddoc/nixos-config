@@ -18,7 +18,7 @@ Systemd tmpfiles creates the workspace subdirectories and sets ownership. The ru
 
 ## Container architecture
 
-The active self-hosted modules use NixOS OCI containers with Podman. BookOrbit and Miniflux require sops-nix to provision their read-only secret-file mounts before their systemd container units start; see [secrets](secrets.md). A NixOS assertion blocks building the host while the encrypted payload is absent; provision it before evaluation or deployment.
+The active self-hosted modules use NixOS OCI containers with Podman. BookOrbit and Miniflux require sops-nix to provision their read-only secret-file mounts before their systemd container units start; see [secrets](secrets.md). A NixOS assertion requires the encrypted payload to exist before the host configuration can be built. The encrypted file is present in the repository; this assertion does not prove that the host's private identity is installed or that runtime decryption has succeeded.
 
 | Service | Image policy | Host mapping | Persistent host data | Dependency/network |
 |---|---|---:|---|---|
@@ -30,7 +30,7 @@ The active self-hosted modules use NixOS OCI containers with Podman. BookOrbit a
 
 The `latest` tags and `pull = "newer"` behavior are intentional maintainer policy. They allow container updates to follow upstream tags as the containers are next pulled/rebuilt; they do not provide immutable image reproducibility. Database tags are also mutable tags, even where they include a major version.
 
-BookOrbit receives its database password, JWT signing secret, and bootstrap token as read-only mounted files. Miniflux reads a complete encrypted database URL and admin password from mounted files; the URL is not assembled by string concatenation. PostgreSQL containers use their supported `POSTGRES_PASSWORD_FILE` interface. That file initializes a new database only; changing it does not change the password of an already-persisted PostgreSQL role. Secret changes request restarts only for affected container units. Application and database processes can still read mounted files or retain values in memory. No credentials or persistent database state were changed.
+BookOrbit receives its database password, JWT signing secret, and bootstrap token as read-only mounted files. Miniflux reads a complete encrypted database URL and admin password from mounted files; the URL is not assembled by string concatenation. PostgreSQL containers use their supported `POSTGRES_PASSWORD_FILE` interface. That file initializes a new database only; changing it does not change the password of an already-persisted PostgreSQL role. Secret changes request restarts only for affected container units. Application and database processes can still read mounted files or retain values in memory.
 
 ## Ports and network exposure
 
@@ -42,4 +42,4 @@ The NixOS Steam module opens its Remote Play firewall ports. Zapret configures i
 
 Declared persistent paths are the BookOrbit books/app/database paths and Miniflux database path listed above. Redlib declares no host data volume. qBittorrent and user downloads are configured in Home Manager under user directories, outside the service-container storage layout.
 
-No automated backup job, backup destination, retention policy, or verified restore procedure is present in the inspected configuration. **Unknown:** whether external backups exist. Before relying on these services, the maintainer should document the backup source, database-consistent backup procedure, retention, and restore test. Do not treat the workspace filesystem itself as a backup.
+No automated backup job, backup destination, retention policy, or verified restore procedure is present in the inspected configuration. **Unknown:** whether external backups exist. Before relying on these services, document the backup source, database-consistent backup procedure, retention, and restore test. Do not treat the workspace filesystem itself as a backup.

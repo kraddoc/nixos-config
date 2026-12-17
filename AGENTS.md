@@ -19,7 +19,7 @@ Before changing configuration, read [README.md](README.md), [architecture](docs/
 ## Security
 
 - Never add plaintext credentials or copy credential values into docs, logs, issues, or command output.
-- Treat the BookOrbit and Miniflux credentials formerly present in service modules as exposed; follow [secrets](docs/secrets.md) for rotation and history-remediation requirements.
+- Credentials previously exposed in Nix source have been rotated. Rotation does not remove historical copies from Git history, existing clones, backups, or old system generations; consult [secrets](docs/secrets.md) before making credential or history-remediation changes.
 - Use the existing SOPS + age + sops-nix pattern for service credentials. Keep private identities outside the repository and Nix store.
 
 ## Safe operations
