@@ -27,7 +27,6 @@ The active self-hosted modules use NixOS OCI containers with Podman. BookOrbit a
 | Miniflux | `docker.io/miniflux/miniflux:latest`, pull newer | `3003:8080` | None declared for the app container | Depends on PostgreSQL container through the default Podman network; Podman DNS is enabled. |
 | Miniflux database | `docker.io/postgres:18` | No host port declared | `/workspace/services/miniflux/db` | PostgreSQL data directory; host ownership is configured for the database user. |
 | Redlib | `ghcr.io/nachtalb/redlib:latest`, pull newer | `3002:8080` | No bind mount declared | No separate dependency declared. |
-| YTZero | `ghcr.io/pelski/ytzero:latest`, pull newer | `3001:3001` | `/workspace/services/ytzero/data` | App state and cache live under the bind mount. |
 
 The `latest` tags and `pull = "newer"` behavior are intentional maintainer policy. They allow container updates to follow upstream tags as the containers are next pulled/rebuilt; they do not provide immutable image reproducibility. Database tags are also mutable tags, even where they include a major version.
 
@@ -41,6 +40,6 @@ The NixOS Steam module opens its Remote Play firewall ports. Zapret configures i
 
 ## Data persistence, backup, and restore
 
-Declared persistent paths are the BookOrbit books/app/database paths, Miniflux database path, and YTZero data path listed above. Redlib declares no host data volume. qBittorrent and user downloads are configured in Home Manager under user directories, outside the service-container storage layout.
+Declared persistent paths are the BookOrbit books/app/database paths and Miniflux database path listed above. Redlib declares no host data volume. qBittorrent and user downloads are configured in Home Manager under user directories, outside the service-container storage layout.
 
 No automated backup job, backup destination, retention policy, or verified restore procedure is present in the inspected configuration. **Unknown:** whether external backups exist. Before relying on these services, the maintainer should document the backup source, database-consistent backup procedure, retention, and restore test. Do not treat the workspace filesystem itself as a backup.

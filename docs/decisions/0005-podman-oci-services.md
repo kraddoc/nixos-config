@@ -6,7 +6,7 @@
 
 ## Context
 
-The active self-hosted modules define YTZero, Redlib, Miniflux, and BookOrbit with NixOS `virtualisation.oci-containers` and the Podman backend. Git history records service additions, including YTZero, Redlib, FreshRSS, and BookOrbit, followed by the Miniflux replacement.
+The active self-hosted modules define Redlib, Miniflux, and BookOrbit with NixOS `virtualisation.oci-containers` and the Podman backend. Git history records service additions, including Redlib, FreshRSS, and BookOrbit, followed by the Miniflux replacement.
 
 ## Decision
 
