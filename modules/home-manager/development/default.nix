@@ -6,5 +6,6 @@ _:
     ./dotnet.nix
     ./zed.nix
     ./codex.nix
+    ./nixd.nix
   ];
 }
