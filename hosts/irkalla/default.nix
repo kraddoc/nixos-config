@@ -12,6 +12,7 @@
     extraSpecialArgs = { inherit inputs; };
     useGlobalPkgs = true;
     useUserPackages = true;
+    home-manager.backupFileExtension = "backup";
     users.nergal = import ../../modules/home-manager/default.nix;
   };
 }
