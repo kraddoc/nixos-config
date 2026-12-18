@@ -4,7 +4,7 @@
 
 BookOrbit and Miniflux credentials are stored in the encrypted `secrets/secrets.yaml` file. The file is tracked in the repository and contains SOPS ciphertext, not plaintext credentials. `secrets/.sops.yaml` defines the recipient used to encrypt it.
 
-The configured recipient is a **native post-quantum age recipient**. Its unusually long value is intentional, not malformed. It uses the `age1pq1` prefix and the ML-KEM-768 + X25519 hybrid key-encapsulation mechanism (also known as X-Wing). Do not replace it with a conventional short X25519 `age1…` recipient or truncate/reformat it. See [age's post-quantum key documentation](https://github.com/FiloSottile/age#post-quantum-keys) and the [age v1.3.0 release notes](https://github.com/FiloSottile/age/releases/tag/v1.3.0).
+The configured recipient is a **native post-quantum age recipient**. Its unusually long value is intentional, not malformed. It uses the `age1pq1` prefix and the ML-KEM-768 + X25519 hybrid key-encapsulation mechanism. Do not replace it with a conventional short X25519 `age1…` recipient or truncate/reformat it. See [age's post-quantum key documentation](https://github.com/FiloSottile/age#post-quantum-keys) and the [age v1.3.0 release notes](https://github.com/FiloSottile/age/releases/tag/v1.3.0).
 
 The credentials that were previously present in Nix source have been rotated. Rotation protects the services from use of those former values, but does not erase them from Git history, existing clones, backups, or system generations created while the old values were in use. History cleanup is a separate decision and is not required for routine secret editing.
 
@@ -48,15 +48,15 @@ The long recipient in `secrets/.sops.yaml` is the expected native age encoding f
 - Public recipient prefix: `age1pq1`.
 - Private identity prefix: `AGE-SECRET-KEY-PQ-1`.
 - Key encapsulation: ML-KEM-768 combined with X25519 (X-Wing).
-- Native command-line support: age v1.3.0 and later.
+- Native command-line support: age v1.3.0 and later. age v1.4.0 makes post-quantum keys the default for new key generation.
 
 The recipient is much longer than a classic X25519 age recipient because it encodes the larger hybrid public key. Its length is not, by itself, evidence of corruption. The `secrets/secrets.yaml` SOPS metadata also records the same recipient and an age stanza of type `mlkem768x25519`.
 
-This is a hybrid construction, not a claim that every part of the scheme is post-quantum. The ML-KEM component provides post-quantum protection; X25519 retains a classical component. Do not add a classic X25519 recipient to the same encrypted file casually: doing so would create a non-post-quantum decryption path and undermine the intended recipient policy.
+This is a hybrid construction combining ML-KEM-768 with X25519. Follow age's supported recipient policy rather than attempting to mix post-quantum and legacy classic recipients: current age documentation states that a file cannot be encrypted to both post-quantum and classic keys.
 
-Use an age implementation with native post-quantum support (age v1.3.0 or later) for key generation and inspection. The SOPS executable used for encryption/decryption must also include an age library version that understands the `age1pq1` recipient type. The encrypted file currently records SOPS metadata version `3.13.3`; still verify the actual SOPS executable used on the host rather than assuming that a development-shell version and the runtime version are identical. A separate `age-plugin-pq` is not required when using native age support.
+Use an age implementation with native post-quantum support (age v1.3.0 or later) for key generation and inspection. age v1.4.0 makes post-quantum keys the default and warns when legacy non-post-quantum keys are used. The SOPS executable used for encryption/decryption must also include an age library version that understands the `age1pq1` recipient type. The encrypted file currently records SOPS metadata version `3.13.3`; still verify the actual SOPS executable used on the host rather than assuming that a development-shell version and the runtime version are identical. A separate `age-plugin-pq` is not required when using native age support.
 
-Generate a post-quantum identity outside the repository:
+Generate a post-quantum identity outside the repository. With age v1.3.0, `-pq` explicitly selects the post-quantum hybrid; age v1.4.0 and later use it by default:
 
 ```sh
 umask 077
@@ -64,7 +64,7 @@ age-keygen -pq -o /secure/path/age-pq-identity.txt
 age-keygen -y /secure/path/age-pq-identity.txt
 ```
 
-The first command creates the private identity; the second prints its public recipient. Compare that public recipient with the value in `secrets/.sops.yaml`. Do not paste the private identity into chat, terminal logs, shell history, or the repository. Provision the host identity at `/var/lib/sops-nix/key.txt` with root ownership and mode `0400`, in a root-owned directory with mode `0700`. Keep a separately protected recovery copy.
+The first command creates the private identity; the second prints its public recipient. Compare the output with the configured recipient in `secrets/.sops.yaml`. Compare that public recipient with the value in `secrets/.sops.yaml`. Do not paste the private identity into chat, terminal logs, shell history, or the repository. Provision the host identity at `/var/lib/sops-nix/key.txt` with root ownership and mode `0400`, in a root-owned directory with mode `0700`. Keep a separately protected recovery copy.
 
 To test that the configured identity and installed SOPS executable can decrypt the tracked file without displaying plaintext, run on the host:
 
