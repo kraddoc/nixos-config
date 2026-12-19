@@ -32,8 +32,8 @@ let
       printf '[filen]\n'
       printf 'type = filen\n'
       printf 'email = %s\n' "$filen_email"
-      printf 'password = %s\n' "$(${pkgs.rclone}/bin/rclone obscure "$filen_password")"
-      printf 'api_key = %s\n' "$(${pkgs.rclone}/bin/rclone obscure "$filen_api_key")"
+      printf 'password = %s\n' "$(printf '%s' "$filen_password" | ${pkgs.rclone}/bin/rclone obscure -)"
+      printf 'api_key = %s\n' "$(printf '%s' "$filen_api_key" | ${pkgs.rclone}/bin/rclone obscure -)"
     } > "$runtime/rclone.conf"
     chmod 0600 "$runtime/rclone.conf"
 
@@ -44,6 +44,9 @@ let
     case "$mode" in
       init)
         ${pkgs.rustic}/bin/rustic -P backup init
+        ;;
+      test)
+        ${pkgs.rustic}/bin/rustic -P test backup
         ;;
       backup)
         install -d -m 0700 "$staging"
@@ -119,21 +122,35 @@ in
     };
 
     environment.etc."rustic/backup.toml".source = ./backup.toml;
+    environment.etc."rustic/test.toml".source = ./test.toml;
 
     systemd.services.rustic-backup-init = {
       description = "Initialize the Rustic repository on Filen";
+      after = [ "sops-install-secrets.service" ];
+      requires = [ "sops-install-secrets.service" ];
       serviceConfig = commonServiceConfig // {
         ExecStart = "${runner} init";
+      };
+    };
+
+    systemd.services.rustic-backup-test = {
+      description = "Test Rustic backup and restore path using /etc/hostname";
+      after = [ "sops-install-secrets.service" ];
+      requires = [ "sops-install-secrets.service" ];
+      serviceConfig = commonServiceConfig // {
+        ExecStart = "${runner} test";
       };
     };
 
     systemd.services.rustic-backup = {
       description = "Back up NixOS service data to Filen with Rustic";
       after = [
+        "sops-install-secrets.service"
         "podman-bookorbit-db.service"
         "podman-miniflux-db.service"
       ];
       requires = [
+        "sops-install-secrets.service"
         "podman-bookorbit-db.service"
         "podman-miniflux-db.service"
       ];
