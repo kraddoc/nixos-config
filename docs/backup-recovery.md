@@ -79,7 +79,7 @@ The host installs a small `backup` command so routine operations do not require 
 | Command | What it does |
 |---|---|
 | `backup now` | Runs a full backup now and shows its result. |
-| `backup status` | Shows the last backup result, whether the schedule is active, and recent log output. |
+| `backup status` | Shows whether the last backup succeeded and whether automatic backups are enabled. Error details are shown only when the last run failed. |
 | `backup restore` | Lists snapshots, asks which snapshot to restore, and restores it to a separate protected directory. |
 | `backup help` | Shows the available commands. |
 
