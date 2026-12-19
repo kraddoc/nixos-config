@@ -1,3 +1,4 @@
+#!/usr/bin/env bash
 set -euo pipefail
 
 if [[ "$EUID" -ne 0 ]]; then
@@ -59,27 +60,105 @@ export RUSTIC_PASSWORD_FILE="$secrets_dir/rustic-repository-password"
 export RUSTIC_CACHE_DIR="/var/cache/rustic"
 install -d -m 0700 "$RUSTIC_CACHE_DIR"
 
-echo "Available backup snapshots:"
-echo "---------------------------"
-rustic -P backup snapshots --all
-printf '\nEnter the ID of the snapshot you want to restore: '
-IFS= read -r snapshot
+if ! rustic -P backup snapshots --json >"$runtime_dir/snapshots.json" 2>"$runtime_dir/snapshots.log"; then
+  cat "$runtime_dir/snapshots.log" >&2
+  exit 1
+fi
 
-if [[ ! "$snapshot" =~ ^[0-9a-f]{8,64}$ ]]; then
-  echo "Invalid snapshot ID. Expected 8–64 lowercase hexadecimal characters." >&2
+# Rustic emits either a flat snapshot array or grouped objects containing
+# "snapshots". Normalize both forms, then show newest snapshots first.
+mapfile -t snapshot_records < <(
+  jq -r '
+    (if length > 0 and (.[0] | has("snapshots"))
+     then [.[] | .snapshots[]]
+     else .
+     end)
+    | sort_by(.time)
+    | reverse
+    | .[]
+    | @base64
+  ' "$runtime_dir/snapshots.json"
+)
+
+if [[ "${#snapshot_records[@]}" -eq 0 ]]; then
+  echo "No backup snapshots were found in the repository."
+  exit 0
+fi
+
+if [[ -t 1 && -z "${NO_COLOR:-}" ]]; then
+  color_reset=$'\033[0m'
+  color_cyan=$'\033[1;36m'
+  color_green=$'\033[1;32m'
+  color_yellow=$'\033[1;33m'
+  color_dim=$'\033[2m'
+  color_bold=$'\033[1m'
+else
+  color_reset=""
+  color_cyan=""
+  color_green=""
+  color_yellow=""
+  color_dim=""
+  color_bold=""
+fi
+
+printf '\n%bAvailable backup snapshots%b\n' "$color_cyan" "$color_reset"
+printf '%s\n' "Select a snapshot to restore. Newest snapshots are listed first."
+printf '\n'
+
+snapshot_ids=()
+for i in "${!snapshot_records[@]}"; do
+  record="$(printf '%s' "${snapshot_records[$i]}" | base64 --decode)"
+  snapshot_id="$(jq -r '.id' <<<"$record")"
+  snapshot_time="$(jq -r '.time // "unknown date" | sub("T"; " ") | sub("\\.[0-9]+([+-].*)?$"; " \\1")' <<<"$record")"
+  snapshot_host="$(jq -r '.hostname // "unknown host"' <<<"$record")"
+  snapshot_label="$(jq -r '.label // empty' <<<"$record")"
+  snapshot_paths="$(jq -r 'if (.paths | type) == "array" then .paths | join(", ") else (.paths // "unknown paths") end' <<<"$record")"
+
+  snapshot_ids+=("$snapshot_id")
+  printf '  %b[%2d]%b  %b%s%b  %s' \
+    "$color_green" "$((i + 1))" "$color_reset" \
+    "$color_bold" "$snapshot_time" "$color_reset" "$snapshot_host"
+  if [[ -n "$snapshot_label" ]]; then
+    printf '  %b(%s)%b' "$color_dim" "$snapshot_label" "$color_reset"
+  fi
+  printf '\n'
+  printf '       %s\n' "$snapshot_paths"
+  printf '       %bID: %s%b\n\n' "$color_dim" "$snapshot_id" "$color_reset"
+done
+
+printf '%bEnter snapshot number (0 to cancel):%b ' "$color_yellow" "$color_reset"
+IFS= read -r selection
+
+if [[ "$selection" == "0" ]]; then
+  echo "Restore cancelled."
+  exit 0
+fi
+
+if [[ ! "$selection" =~ ^[0-9]+$ ]]; then
+  echo "Invalid selection. Enter one of the displayed snapshot numbers." >&2
   exit 2
 fi
 
+selection_number=$((10#$selection))
+if (( selection_number < 1 || selection_number > ${#snapshot_ids[@]} )); then
+  echo "Selection is outside the available range." >&2
+  exit 2
+fi
+
+snapshot="${snapshot_ids[$((selection_number - 1))]}"
 destination="/var/lib/rustic-restores/$snapshot"
+
 if [[ -e "$destination" || -L "$destination" ]]; then
   echo "The restore destination already exists; refusing to overwrite it:" >&2
   echo "  $destination" >&2
   exit 1
 fi
 
-printf '\nRestore snapshot %s to:\n  %s\n\n' "$snapshot" "$destination"
+printf '\n%bRestore target%b\n' "$color_cyan" "$color_reset"
+printf '  Snapshot: %s\n' "$snapshot"
+printf '  Location: %s\n\n' "$destination"
 echo "This will not change your live service files or databases."
-printf 'Continue? [y/N] '
+printf '%bContinue? [y/N]%b ' "$color_yellow" "$color_reset"
 IFS= read -r answer
 case "$answer" in
   y|Y|yes|YES) ;;
@@ -88,11 +167,12 @@ esac
 
 install -d -m 0700 /var/lib/rustic-restores
 mkdir -m 0700 "$destination"
+printf '\n%bRestoring snapshot...%b\n' "$color_cyan" "$color_reset"
 if ! rustic -P backup restore "$snapshot" "$destination"; then
   echo "Restore failed. Any partially restored files were left here for inspection:" >&2
   echo "  $destination" >&2
   exit 1
 fi
 
-printf '\nRestore complete. Files are in:\n  %s\n' "$destination"
+printf '\n%bRestore complete.%b Files are in:\n  %s\n' "$color_green" "$color_reset" "$destination"
 echo "Inspect the restored data before copying anything into a live service directory."
