@@ -77,7 +77,7 @@ let
         echo "Rustic test snapshot restored and verified."
         ;;
       snapshots)
-        ${pkgs.rustic}/bin/rustic -P backup snapshots --all --long
+        ${pkgs.rustic}/bin/rustic -P backup snapshots --all
         ;;
       check)
         ${pkgs.rustic}/bin/rustic -P backup check
