@@ -6,7 +6,13 @@ if [[ "$EUID" -ne 0 ]]; then
   exit 1
 fi
 
-if [[ ! -t 0 ]]; then
+mode="${1:-interactive}"
+if [[ "$mode" != "interactive" && "$mode" != "--scheduled" ]]; then
+  echo "Usage: rustic-backup-prune [--scheduled]" >&2
+  exit 2
+fi
+
+if [[ "$mode" == "interactive" && ! -t 0 ]]; then
   echo "This command needs an interactive terminal." >&2
   exit 1
 fi
@@ -92,12 +98,17 @@ done
 echo
 printf '%s snapshots would be removed.\n' "$remove_count"
 echo "Pruning may take time and may transfer data to repack partially used repository files."
-printf 'Proceed? [y/N] '
-IFS= read -r answer
-case "$answer" in
-  y|Y|yes|YES) ;;
-  *) echo "Pruning cancelled. No snapshots were removed."; exit 0 ;;
-esac
+echo
+if [[ "$mode" == "interactive" ]]; then
+  printf 'Proceed? [y/N] '
+  IFS= read -r answer
+  case "$answer" in
+    y|Y|yes|YES) ;;
+    *) echo "Pruning cancelled. No snapshots were removed."; exit 0 ;;
+  esac
+else
+  echo "Scheduled pruning: applying the configured retention policy automatically."
+fi
 
 echo
 echo "Applying retention policy and pruning repository..."
