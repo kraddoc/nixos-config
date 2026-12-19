@@ -3,5 +3,8 @@
     ./backup.nix
   ];
 
-  services.rusticBackup.enable = true;
+  services.rusticBackup = {
+    enable = true;
+    timer.enable = true;
+  };
 }
