@@ -2,19 +2,21 @@
 
 ## Current status
 
-BookOrbit and Miniflux credentials are stored in the encrypted `secrets/secrets.yaml` file. The file is tracked in the repository and contains SOPS ciphertext, not plaintext credentials. `secrets/.sops.yaml` defines the recipient used to encrypt it.
+BookOrbit and Miniflux credentials are stored in the encrypted `secrets/secrets.yaml` file. The file is tracked in the repository and contains SOPS ciphertext, not plaintext credentials. `secrets/.sops.yaml` defines the recipients used to encrypt it.
 
-The configured recipient is a **native post-quantum age recipient**. Its unusually long value is intentional, not malformed. It uses the `age1pq1` prefix and the ML-KEM-768 + X25519 hybrid key-encapsulation mechanism. Do not replace it with a conventional short X25519 `age1…` recipient or truncate/reformat it. See [age's post-quantum key documentation](https://github.com/FiloSottile/age#post-quantum-keys) and the [age v1.3.0 release notes](https://github.com/FiloSottile/age/releases/tag/v1.3.0).
+The creation rule currently contains **two independent native post-quantum age recipients**: the primary host identity and a separately generated recovery identity. Both identities have been tested successfully against the current encrypted file. The recovery identity was also downloaded from Filen and tested successfully. The private identities are not stored in this repository.
+
+The configured recipients are **native post-quantum age recipients**. Their unusually long values are intentional, not malformed. They use the `age1pq1` prefix and the ML-KEM-768 + X25519 hybrid key-encapsulation mechanism. Do not replace them with conventional short X25519 `age1…` recipients or truncate/reformat them. See [age's post-quantum key documentation](https://github.com/FiloSottile/age#post-quantum-keys) and the [age v1.3.0 release notes](https://github.com/FiloSottile/age/releases/tag/v1.3.0).
 
 The credentials that were previously present in Nix source have been rotated. Rotation protects the services from use of those former values, but does not erase them from Git history, existing clones, backups, or system generations created while the old values were in use. History cleanup is a separate decision and is not required for routine secret editing.
 
-The NixOS configuration expects the host's private age identity at `/var/lib/sops-nix/key.txt`. A matching post-quantum identity begins with `AGE-SECRET-KEY-PQ-1`. The repository does not establish whether that file is currently provisioned correctly on the host; verify its presence, permissions, and ability to decrypt before relying on a deployment. Keep private identities outside the repository and Nix store.
+The NixOS configuration expects the primary host's private age identity at `/var/lib/sops-nix/key.txt`. A matching post-quantum identity begins with `AGE-SECRET-KEY-PQ-1`. The host identity has been verified against the configured primary recipient and used successfully to decrypt the encrypted secrets file. Keep private identities outside the repository and Nix store.
 
 ## File layout and configuration
 
 ```text
 secrets/
-├── .sops.yaml       # SOPS creation rule and configured public recipient
+├── .sops.yaml       # SOPS creation rule and configured public recipients
 └── secrets.yaml     # encrypted service credentials
 
 modules/nixos/
@@ -43,14 +45,14 @@ The BookOrbit PostgreSQL password is declared twice so it can be mounted with th
 
 ## Post-quantum age format and tooling
 
-The long recipient in `secrets/.sops.yaml` is the expected native age encoding for a post-quantum hybrid public key:
+The long recipients in `secrets/.sops.yaml` are the expected native age encoding for post-quantum hybrid public keys:
 
 - Public recipient prefix: `age1pq1`.
 - Private identity prefix: `AGE-SECRET-KEY-PQ-1`.
 - Key encapsulation: ML-KEM-768 combined with X25519 (X-Wing).
 - Native command-line support: age v1.3.0 and later. age v1.4.0 makes post-quantum keys the default for new key generation.
 
-The recipient is much longer than a classic X25519 age recipient because it encodes the larger hybrid public key. Its length is not, by itself, evidence of corruption. The `secrets/secrets.yaml` SOPS metadata also records the same recipient and an age stanza of type `mlkem768x25519`.
+The recipients are much longer than classic X25519 age recipients because they encode the larger hybrid public keys. Their length is not, by itself, evidence of corruption. The `secrets/secrets.yaml` SOPS metadata records the configured recipients and an age stanza of type `mlkem768x25519`.
 
 This is a hybrid construction combining ML-KEM-768 with X25519. Follow age's supported recipient policy rather than attempting to mix post-quantum and legacy classic recipients: current age documentation states that a file cannot be encrypted to both post-quantum and classic keys.
 
@@ -64,7 +66,7 @@ age-keygen -pq -o /secure/path/age-pq-identity.txt
 age-keygen -y /secure/path/age-pq-identity.txt
 ```
 
-The first command creates the private identity; the second prints its public recipient. Compare the output with the configured recipient in `secrets/.sops.yaml`. Compare that public recipient with the value in `secrets/.sops.yaml`. Do not paste the private identity into chat, terminal logs, shell history, or the repository. Provision the host identity at `/var/lib/sops-nix/key.txt` with root ownership and mode `0400`, in a root-owned directory with mode `0700`. Keep a separately protected recovery copy.
+The first command creates the private identity; the second prints its public recipient. Compare the output with the intended recipient in `secrets/.sops.yaml`. Do not paste the private identity into chat, terminal logs, shell history, or the repository. Provision the primary host identity at `/var/lib/sops-nix/key.txt` with root ownership and mode `0400`, in a root-owned directory with mode `0700`.
 
 To test that the configured identity and installed SOPS executable can decrypt the tracked file without displaying plaintext, run on the host:
 
@@ -77,11 +79,30 @@ A successful exit verifies decryption with that identity and that SOPS executabl
 
 ## Recipient and recovery management
 
-The current SOPS creation rule contains one configured post-quantum age recipient. Treat that value as public encryption metadata; never commit the corresponding private identity. Do not manually reformat or replace the recipient. Use compatible age/SOPS tooling as described above.
+The SOPS creation rule contains two independently generated post-quantum age recipients:
 
-The host identity is expected at `/var/lib/sops-nix/key.txt`, outside the repository and Nix store. It should be root-owned with mode `0400`, in a root-owned directory with mode `0700`. Keep a secure backup of the private identity and test recovery decryption.
+- **Primary identity:** stored on the host at `/var/lib/sops-nix/key.txt`.
+- **Recovery identity:** its off-host backup is stored in Filen Cloud Storage. A local working copy may also exist, but the host copy is not the only recovery copy.
 
-The current creation rule does not show a separate recovery recipient. Consider adding an independently stored post-quantum recovery identity and its public recipient, then re-encrypt/update the file and test recovery before depending on it. Do not assume a recovery path exists merely because the encrypted file is committed.
+The public recipients in `secrets/.sops.yaml` are encryption metadata and are safe to commit. Never commit either private identity. Keep the recovery identity available in Filen and protect access to the Filen account. The recovery copy downloaded from Filen has been tested successfully against `secrets/secrets.yaml`.
+
+To verify the primary identity:
+
+```sh
+sudo env SOPS_AGE_KEY_FILE=/var/lib/sops-nix/key.txt \
+  sops decrypt --output /dev/null secrets/secrets.yaml
+```
+
+To verify a recovery identity downloaded from Filen, substitute the path to the downloaded private identity:
+
+```sh
+SOPS_AGE_KEY_FILE=/path/to/sops-recovery.txt \
+  sops decrypt --output /dev/null secrets/secrets.yaml
+```
+
+Both commands should exit successfully without printing secret contents. Keep the downloaded recovery identity in a private location and remove temporary copies when finished.
+
+When changing recipients, update `.sops.yaml` and run the appropriate SOPS key-update operation (for example, `sops updatekeys -y secrets/secrets.yaml`) using an identity that can currently decrypt the file. Review the encrypted diff, then test decryption independently with every identity that should retain access. Do not remove an old recipient until the replacement identity has been tested.
 
 ## Editing secrets
 
