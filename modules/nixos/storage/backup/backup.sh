@@ -46,9 +46,22 @@ show_status() {
               . + {kind: "failure"}
             else empty end
         ] as $events
+        | ($events | map(select(.kind == "start"))) as $starts
         | [
-            $events[] | select(.kind == "start") as $start
-            | ([$events[] | select(.timestamp > $start.timestamp and (.kind == "success" or .kind == "failure"))] | first) as $finish
+            $starts | to_entries[] as $entry
+            | $entry.value as $start
+            | ($starts[$entry.key + 1] // null) as $next_start
+            | (
+                [
+                  $events[]
+                  | select(
+                      .timestamp > $start.timestamp
+                      and ($next_start == null or .timestamp < $next_start.timestamp)
+                      and (.kind == "success" or .kind == "failure")
+                    )
+                ]
+                | first
+              ) as $finish
             | [
                 ($start.timestamp | tostring),
                 (if $finish == null then "" else ($finish.timestamp | tostring) end),
