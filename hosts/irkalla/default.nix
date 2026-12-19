@@ -14,6 +14,4 @@
     useUserPackages = true;
     users.nergal = import ../../modules/home-manager/default.nix;
   };
-
-  services.rusticBackup.enable = true;
 }
