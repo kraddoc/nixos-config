@@ -135,6 +135,12 @@ show_status() {
   else
     echo "Automatic backups: Disabled"
   fi
+
+  if run_privileged systemctl is-active --quiet rustic-backup-prune.timer 2>/dev/null; then
+    echo "Automatic pruning: Enabled (weekly, Sunday around 05:00)"
+  else
+    echo "Automatic pruning: Disabled"
+  fi
 }
 
 show_help() {
