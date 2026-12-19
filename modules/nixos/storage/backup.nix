@@ -44,6 +44,7 @@ let
       printf '[filen]\n'
       printf 'type = filen\n'
       printf 'email = %s\n' "$filen_email"
+      printf 'upload_concurrency = 4\n'
       printf 'password = %s\n' "$(printf '%s' "$filen_password" | ${pkgs.rclone}/bin/rclone obscure -)"
       printf 'api_key = %s\n' "$(printf '%s' "$filen_api_key" | ${pkgs.rclone}/bin/rclone obscure -)"
     } > "$runtime/rclone.conf"
