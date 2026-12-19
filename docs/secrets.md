@@ -32,7 +32,7 @@ The flake imports the sops-nix NixOS module. `modules/nixos/secrets.nix` configu
 
 An assertion requires the encrypted file to exist before the host configuration can be built. When it exists, sops-nix declares the runtime secrets and materializes them under `/run/secrets` during system activation.
 
-The encrypted file contains these logical keys:
+The encrypted file currently contains the existing service keys below. The new `miniflux_config_api_key` must be added with SOPS before activating the Miniflux configuration service:
 
 - `bookorbit_postgres_password`
 - `bookorbit_jwt_secret`
