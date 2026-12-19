@@ -121,7 +121,7 @@ mapfile -t path_groups < <(
 snapshot_ids=()
 for paths_json in "${path_groups[@]}"; do
   group_count=0
-  printf '%bBackup source:%b\n' "$color_cyan" "$color_reset"
+  printf '%bSource folders:%b\n' "$color_cyan" "$color_reset"
   jq -r '.[] | "  - " + .' <<<"$paths_json"
   for record_b64 in "${snapshot_records[@]}"; do
     record="$(printf '%s' "$record_b64" | base64 --decode)"
