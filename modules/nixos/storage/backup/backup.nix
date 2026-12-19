@@ -13,7 +13,7 @@ let
   runner = pkgs.writeShellScript "rustic-backup-runner" ''
     set -euo pipefail
 
-    mode="''${1:?Expected init, test, restore-test, restore-validation, snapshots, check, or backup}"
+    mode="''${1:?Expected init, test, restore-test, snapshots, check, or backup}"
     exec 9>/run/lock/rustic-backup.lock
     if ! ${pkgs.util-linux}/bin/flock -n 9; then
       echo "Another Rustic operation is already running; wait for it to finish." >&2
@@ -81,23 +81,6 @@ let
           --filter-paths /var/lib/rustic-backup-test
         cmp /etc/hostname "$restore_dir/hostname"
         echo "Rustic test snapshot restored and verified."
-        ;;
-      restore-validation)
-        snapshot="''${2:?Expected a snapshot ID}"
-        if [[ ! "$snapshot" =~ ^[0-9a-f]{8,64}$ ]]; then
-          echo "Snapshot ID must contain 8 to 64 lowercase hexadecimal characters." >&2
-          exit 2
-        fi
-        restore_dir="/var/lib/rustic-backup-validation/$snapshot"
-        if [[ -e "$restore_dir" || -L "$restore_dir" ]]; then
-          echo "Validation destination already exists; refusing to overwrite it: $restore_dir" >&2
-          exit 1
-        fi
-        install -d -m 0700 /var/lib/rustic-backup-validation
-        install -d -m 0700 "$restore_dir"
-        # Preserve the restored files as evidence for subsequent isolated DB checks.
-        restore_dir=""
-        ${pkgs.rustic}/bin/rustic -P backup restore "$snapshot" "/var/lib/rustic-backup-validation/$snapshot"
         ;;
       snapshots)
         ${pkgs.rustic}/bin/rustic -P backup snapshots --all
@@ -212,28 +195,6 @@ in
       path = [ pkgs.coreutils pkgs.diffutils pkgs.rclone ];
       serviceConfig = commonServiceConfig // {
         ExecStart = "${runner} restore-test";
-      };
-    };
-
-    systemd.services.rustic-backup-restore-validation = {
-      description = "Restore a selected Rustic snapshot into an isolated validation directory";
-      after = [ "sops-install-secrets.service" ];
-      requires = [ "sops-install-secrets.service" ];
-      path = [ pkgs.coreutils pkgs.diffutils pkgs.rclone ];
-      serviceConfig = commonServiceConfig // {
-        ExecStart = "${runner} restore-validation 35873a80";
-        TimeoutStartSec = "6h";
-      };
-    };
-
-    systemd.services.rustic-backup-restore-bookorbit-files = {
-      description = "Restore the selected BookOrbit file snapshot into an isolated validation directory";
-      after = [ "sops-install-secrets.service" ];
-      requires = [ "sops-install-secrets.service" ];
-      path = [ pkgs.coreutils pkgs.diffutils pkgs.rclone ];
-      serviceConfig = commonServiceConfig // {
-        ExecStart = "${runner} restore-validation c747f30c";
-        TimeoutStartSec = "6h";
       };
     };
 
