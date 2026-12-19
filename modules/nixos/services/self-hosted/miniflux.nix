@@ -1,15 +1,20 @@
 { pkgs, ... }:
 
 let
+  modernfluxSrc = ./miniflux/modernflux/src;
+
   modernfluxCss = pkgs.runCommand "miniflux-modernflux-system-mocha-mauve" {
     nativeBuildInputs = [ pkgs.dart-sass ];
   } ''
     mkdir -p "$out"
+
     sass --no-source-map --style=compressed \
-      ${./miniflux/modernflux/src/base.scss} "$out/base.css"
+      ${modernfluxSrc}/base.scss "$out/base.css"
+
     sass --no-source-map --style=compressed \
-      --load-path=${./miniflux/modernflux/src} \
-      ${./miniflux/modernflux/src/system-mocha-mauve.scss} "$out/theme.css"
+      --load-path=${modernfluxSrc} \
+      ${modernfluxSrc}/system-mocha-mauve.scss "$out/theme.css"
+
     cat "$out/base.css" "$out/theme.css" > "$out/modernflux.css"
   '';
 in
