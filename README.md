@@ -8,6 +8,7 @@ Start with:
 - [Conventions](docs/conventions.md): where changes belong and how modules are composed.
 - [Workflows](docs/workflows.md): formatting, static analysis, evaluation, builds, updates, deployment, and rollback.
 - [Operations](docs/operations.md): storage, container services, network exposure, and data persistence.
+- [Backup and recovery](docs/backup-recovery.md): Rustic-to-Filen backup scope, schedule, retention, commands, and recovery procedure.
 - [Secrets](docs/secrets.md): SOPS + age setup, runtime delivery, and credential handling.
 - [Decision records](docs/decisions/README.md): historical evidence and confidence labels.
 
