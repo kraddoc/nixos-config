@@ -60,7 +60,7 @@ Commands:
 HELP
 }
 
-command="\${1:-help}"
+command="${1:-help}"
 case "$command" in
   now)
     run_privileged systemctl start rustic-backup.service
