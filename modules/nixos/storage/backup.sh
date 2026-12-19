@@ -51,7 +51,7 @@ case "$command" in
     show_status
     ;;
   restore)
-    exec run_privileged rustic-backup-restore
+    run_privileged rustic-backup-restore
     ;;
   help|-h|--help)
     show_help
