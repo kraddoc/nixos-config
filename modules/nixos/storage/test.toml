@@ -3,5 +3,4 @@ repository = "rclone:filen:Backups/irkalla"
 
 [[backup.snapshots]]
 name = "connectivity-test"
-sources = ["/etc/hostname"]
-as-path = "/etc/hostname"
+sources = ["/var/lib/rustic-backup-test"]
