@@ -15,8 +15,20 @@ let
 
     mode="''${1:?Expected 'init' or 'backup'}"
     credentials="''${CREDENTIALS_DIRECTORY:?systemd credentials are unavailable}"
-    runtime="/run/rustic-backup"
+    runtime="/run/rustic-backup-$mode-$"
     staging="/workspace/backup-staging/rustic"
+    restore_dir=""
+
+    cleanup() {
+      rm -rf "$runtime"
+      if [[ -d "$staging" ]]; then
+        rm -f "$staging/bookorbit.sql" "$staging/miniflux.sql"
+      fi
+      if [[ -n "$restore_dir" ]]; then
+        rm -rf "$restore_dir"
+      fi
+    }
+    trap cleanup EXIT
 
     filen_email="$(<"$credentials/filen-email")"
     filen_password="$(<"$credentials/filen-password")"
@@ -50,7 +62,6 @@ let
         ;;
       restore-test)
         restore_dir="$(mktemp -d /var/tmp/rustic-restore.XXXXXX)"
-        trap 'rm -rf "$restore_dir"' EXIT
         ${pkgs.rustic}/bin/rustic -P test restore latest:/etc/hostname "$restore_dir/hostname"
         cmp /etc/hostname "$restore_dir/hostname"
         echo "Rustic test snapshot restored and verified."
@@ -60,7 +71,6 @@ let
         ;;
       backup)
         install -d -m 0700 "$staging"
-        trap 'rm -f "$staging/bookorbit.sql" "$staging/miniflux.sql"' EXIT
 
         umask 077
         ${pkgs.podman}/bin/podman exec --user postgres bookorbit-db \
@@ -86,8 +96,6 @@ let
     Group = "root";
     UMask = "0077";
     LoadCredential = credentialFiles;
-    RuntimeDirectory = "rustic-backup";
-    RuntimeDirectoryMode = "0700";
     CacheDirectory = "rustic";
     CacheDirectoryMode = "0700";
   };
