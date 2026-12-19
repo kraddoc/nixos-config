@@ -1,0 +1,54 @@
+/*
+ * SPDX-FileCopyrightText: 2025 Ryan Cao <hello@ryanccn.dev>
+ *
+ * SPDX-License-Identifier: AGPL-3.0-or-later
+ */
+
+@use "../colors";
+
+button {
+  font-family: var(--font-family);
+}
+
+.entry-content img {
+  height: auto;
+}
+
+.entry-meta,
+.entry-date {
+  color: colors.$fg1;
+}
+
+.form-help {
+  color: colors.$accent;
+}
+
+.item-meta a,
+.entry-website a,
+.header li a {
+  color: var(--link-color);
+
+  &:hover {
+    color: var(--link-hover-color);
+  }
+}
+
+.alert {
+  margin-top: 20px;
+}
+
+a:focus,
+button:focus,
+input:focus,
+input[type="search"]:focus,
+input[type="url"]:focus,
+input[type="password"]:focus,
+input[type="text"]:focus,
+input[type="number"]:focus,
+select:focus,
+textarea:focus {
+  outline-color: colors.$accent;
+  outline-style: solid;
+  outline-offset: 2px;
+  outline-width: 2px;
+}

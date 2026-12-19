@@ -32,7 +32,7 @@ The flake imports the sops-nix NixOS module. `modules/nixos/secrets.nix` configu
 
 An assertion requires the encrypted file to exist before the host configuration can be built. When it exists, sops-nix declares the runtime secrets and materializes them under `/run/secrets` during system activation.
 
-The encrypted file contains these logical keys:
+The encrypted file currently contains the existing service keys below. The new `miniflux_config_api_key` must be added with SOPS before activating the Miniflux configuration service:
 
 - `bookorbit_postgres_password`
 - `bookorbit_jwt_secret`
@@ -40,6 +40,7 @@ The encrypted file contains these logical keys:
 - `miniflux_postgres_password`
 - `miniflux_admin_password`
 - `miniflux_database_url`
+- `miniflux_config_api_key` — dedicated API key for declarative Miniflux presentation settings.
 
 The BookOrbit PostgreSQL password is declared twice so it can be mounted with the appropriate ownership for the application and database containers. This is one encrypted value, not two separate credentials.
 
@@ -134,6 +135,8 @@ Miniflux reads `DATABASE_URL_FILE` and `ADMIN_PASSWORD_FILE`. Its complete datab
 The Miniflux application secret files are owned by UID/GID `65534:65534`; the PostgreSQL password file is owned by UID/GID `999:999`. All declared files use mode `0400` and are mounted read-only.
 
 The Miniflux database URL must contain URI-encoded user/password components. Keep its embedded database password synchronized with `miniflux_postgres_password`.
+
+The additional `miniflux_config_api_key` is a Miniflux user API key used only by the host-side `miniflux-configure.service`. It is materialized as `/run/secrets/miniflux-config-api-key`, owned by root with mode `0400`, and passed to the service through a systemd credential. It is not mounted into either container and is not placed in the service environment or Nix store. Create it in Miniflux under **Settings → API Keys**, then add it to the encrypted file with `sops edit secrets/secrets.yaml`. The key must exist before activating the new declaration.
 
 ### Systemd ordering and rotation behavior
 

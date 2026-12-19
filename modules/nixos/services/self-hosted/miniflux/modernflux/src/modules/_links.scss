@@ -1,0 +1,45 @@
+/*
+ * SPDX-FileCopyrightText: 2025 Ryan Cao <hello@ryanccn.dev>
+ *
+ * SPDX-License-Identifier: AGPL-3.0-or-later
+ */
+
+a,
+.page-button,
+.page-link {
+  transition-property: color;
+  transition-duration: 150ms;
+  transition-timing-function: ease-in-out;
+}
+
+a {
+  text-underline-offset: 2.5px;
+
+  &:has(svg) {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    column-gap: 0.25rem;
+  }
+}
+
+.pagination {
+  justify-content: space-between;
+}
+
+.pagination-top {
+  margin-bottom: 2rem;
+}
+
+.pagination-prev,
+.pagination-next {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  column-gap: 0.35rem;
+}
+
+.panel {
+  padding: 1rem;
+  line-height: 1.35rem;
+}

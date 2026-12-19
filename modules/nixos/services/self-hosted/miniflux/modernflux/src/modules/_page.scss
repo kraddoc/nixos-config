@@ -1,0 +1,31 @@
+/*
+ * SPDX-FileCopyrightText: 2025 Ryan Cao <hello@ryanccn.dev>
+ *
+ * SPDX-License-Identifier: AGPL-3.0-or-later
+ */
+
+@use "../colors";
+
+html {
+  accent-color: colors.$accent;
+  scrollbar-color: colors.$bg1 colors.$bg0;
+}
+
+body {
+  overflow-y: scroll;
+  padding-left: 1rem;
+  padding-right: 1rem;
+  padding-bottom: 2rem;
+}
+
+main {
+  padding-left: 0;
+  padding-right: 0;
+  padding-top: 0;
+  padding-bottom: 0;
+}
+
+::selection {
+  background-color: colors.$accent;
+  color: colors.$bg0;
+}

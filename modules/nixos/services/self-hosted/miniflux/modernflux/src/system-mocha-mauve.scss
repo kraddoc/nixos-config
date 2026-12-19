@@ -1,0 +1,19 @@
+/*
+ * SPDX-FileCopyrightText: 2025 Ryan Cao <hello@ryanccn.dev>
+ * SPDX-License-Identifier: AGPL-3.0-or-later
+ * Theme variables generated from Modernflux build.ts at the pinned upstream commit.
+ */
+@use "themes/catppuccin/latte" as theme-light;
+@use "themes/catppuccin/mocha" as theme-dark;
+
+:root {
+  --modernflux-fg0: light-dark(#{theme-light.$text}, #{theme-dark.$text});
+  --modernflux-fg1: light-dark(#{theme-light.$subtext0}, #{theme-dark.$subtext0});
+  --modernflux-fg2: light-dark(#{theme-light.$subtext1}, #{theme-dark.$subtext1});
+  --modernflux-bg0: light-dark(#{theme-light.$base}, #{theme-dark.$base});
+  --modernflux-bg1: light-dark(#{theme-light.$surface0}, #{theme-dark.$surface0});
+  --modernflux-bg2: light-dark(#{theme-light.$surface1}, #{theme-dark.$surface1});
+  --modernflux-accent: light-dark(#{theme-light.$mauve}, #{theme-dark.$mauve});
+  --modernflux-success: light-dark(#{theme-light.$green}, #{theme-dark.$green});
+  --modernflux-danger: light-dark(#{theme-light.$red}, #{theme-dark.$red});
+}

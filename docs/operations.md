@@ -32,6 +32,8 @@ The `latest` tags and `pull = "newer"` behavior are intentional maintainer polic
 
 BookOrbit receives its database password, JWT signing secret, and bootstrap token as read-only mounted files. Miniflux reads a complete encrypted database URL and admin password from mounted files; the URL is not assembled by string concatenation. PostgreSQL containers use their supported `POSTGRES_PASSWORD_FILE` interface. That file initializes a new database only; changing it does not change the password of an already-persisted PostgreSQL role. Secret changes request restarts only for affected container units. Application and database processes can still read mounted files or retain values in memory.
 
+Miniflux presentation settings are applied through its REST API by `miniflux-configure.service`. The service waits for the local API, authenticates with a dedicated SOPS-managed API key, discovers the authenticated user's ID, and updates only the theme, custom stylesheet, and custom JavaScript fields. Bootstrap and rotation steps are documented in [the Miniflux configuration README](../modules/nixos/services/self-hosted/miniflux/README.md).
+
 ## Ports and network exposure
 
 The container modules declare host port mappings without a host-address restriction. The repository does not configure a reverse proxy or TLS termination for these services. No explicit per-service ingress policy is documented here, and effective exposure can also depend on Podman and the host firewall. **Unknown:** whether each service is intended to be reachable from the LAN or only from the local machine. Verify runtime bindings and firewall behavior before relying on local-only exposure.
