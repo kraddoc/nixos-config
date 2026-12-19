@@ -119,7 +119,53 @@ sudo systemctl start rustic-backup-snapshots.service
 sudo journalctl -u rustic-backup-snapshots.service --no-pager
 ```
 
-This service lists all snapshots in the configured backup profile. Use the snapshot IDs and their recorded paths to select the correct snapshot for a recovery operation; do not assume that `latest` refers to the data set you intend to restore.
+This service lists all snapshots in the configured backup profile. Use the snapshot IDs and their recorded paths to select the correct snapshot for a recovery operation; do not assume that `latest` refers to the data set you intend to restore. Rustic 0.12.0 accepts `rustic restore <snapshot-id> <destination>`; it restores into the destination without deleting unrelated destination files unless `--delete` is supplied. The validation services deliberately omit `--delete` and refuse to reuse an existing destination.
+
+## Validated restore procedure
+
+On 2026-12-19, snapshot `35873a80` was restored from Filen with the `rustic-backup-restore-validation.service`. Rustic authenticated successfully and restored two SQL files (678.7 KiB total) under:
+
+```text
+/var/lib/rustic-backup-validation/35873a80/workspace/backup-staging/rustic/
+├── bookorbit.sql (634287 bytes)
+└── miniflux.sql (60699 bytes)
+```
+
+Both files were readable PostgreSQL cluster dumps. Their headers identified the `bookorbit` and `miniflux` databases and roles. Do not print complete dumps or unsanitized headers: the files include password hashes and other database contents.
+
+The backup profile makes BookOrbit files a separate snapshot set. The file snapshot `c747f30c` was restored by `rustic-backup-restore-bookorbit-files.service` to `/var/lib/rustic-backup-validation/c747f30c`. Rustic restored 13 directories and zero files. The resulting tree included the BookOrbit books directory and app-data subdirectories, including `book-bucket`, `book-dock`, `covers`, `read-aloud`, and upload/temp directories. This matches the expected empty library; empty directories are valid.
+
+The service IDs are explicit in `backup.nix`. For another snapshot, change the service `ExecStart` snapshot ID and destination selection, rebuild/activate, and verify the destination is new and isolated before starting it. Both restore services use the existing systemd credentials, `backup.toml`, rclone runtime config, and Rustic password file; secrets are not supplied as command-line arguments.
+
+### PostgreSQL validation
+
+The restored dumps were imported into the existing isolated containers, `backup-validation-bookorbit` and `backup-validation-miniflux`, through their local PostgreSQL sockets. No production database connection or production data directory was used. The dumps contain `DROP DATABASE` and `DROP ROLE`, so import them only into the isolated validation clusters.
+
+The first import attempt correctly stopped because each validation cluster's application role owned its `postgres` and `template1` databases. In those validation containers only, ownership was transferred to the separate `postgres` superuser, then the imports were rerun with `ON_ERROR_STOP=1`:
+
+```sh
+sudo podman exec --user postgres backup-validation-bookorbit \
+  psql -X -d postgres \
+  -c 'ALTER DATABASE postgres OWNER TO postgres;' \
+  -c 'ALTER DATABASE template1 OWNER TO postgres;'
+
+sudo podman exec --user postgres backup-validation-miniflux \
+  psql -X -d postgres \
+  -c 'ALTER DATABASE postgres OWNER TO postgres;' \
+  -c 'ALTER DATABASE template1 OWNER TO postgres;'
+
+sudo cat /var/lib/rustic-backup-validation/35873a80/workspace/backup-staging/rustic/bookorbit.sql |
+  sudo podman exec -i --user postgres backup-validation-bookorbit \
+    psql -X -v ON_ERROR_STOP=1 -d postgres
+
+sudo cat /var/lib/rustic-backup-validation/35873a80/workspace/backup-staging/rustic/miniflux.sql |
+  sudo podman exec -i --user postgres backup-validation-miniflux \
+    psql -X -v ON_ERROR_STOP=1 -d postgres
+```
+
+Both imports completed, creating schemas, loading data, and building indexes. Read-only per-public-table `COUNT(*)` comparisons between the live databases and validation databases matched for the reported tables; Miniflux's 14 public tables matched. No discrepancy was reported. The application file restore and SQL restore were tested separately; application-level startup against the validation databases was not part of this validation.
+
+The existing validation containers and named volumes were retained. Do not delete or recreate them as part of routine validation. The configured backup timer remains disabled, and no pruning or automatic retention was added.
 
 ## Scheduling and retention
 
