@@ -13,7 +13,7 @@ let
   runner = pkgs.writeShellScript "rustic-backup-runner" ''
     set -euo pipefail
 
-    mode="''${1:?Expected init, test, restore-test, check, or backup}"
+    mode="''${1:?Expected init, test, restore-test, snapshots, check, or backup}"
     credentials="''${CREDENTIALS_DIRECTORY:?systemd credentials are unavailable}"
     runtime="/run/rustic-backup-$mode-$BASHPID"
     staging="/workspace/backup-staging/rustic"
@@ -75,6 +75,9 @@ let
           --filter-paths /var/lib/rustic-backup-test
         cmp /etc/hostname "$restore_dir/hostname"
         echo "Rustic test snapshot restored and verified."
+        ;;
+      snapshots)
+        ${pkgs.rustic}/bin/rustic -P backup snapshots --all --long
         ;;
       check)
         ${pkgs.rustic}/bin/rustic -P backup check
@@ -177,6 +180,16 @@ in
       path = [ pkgs.coreutils pkgs.diffutils pkgs.rclone ];
       serviceConfig = commonServiceConfig // {
         ExecStart = "${runner} restore-test";
+      };
+    };
+
+    systemd.services.rustic-backup-snapshots = {
+      description = "List Rustic backup snapshots";
+      after = [ "sops-install-secrets.service" ];
+      requires = [ "sops-install-secrets.service" ];
+      path = [ pkgs.coreutils pkgs.diffutils pkgs.rclone ];
+      serviceConfig = commonServiceConfig // {
+        ExecStart = "${runner} snapshots";
       };
     };
 
