@@ -63,7 +63,7 @@ let
         ;;
       restore-test)
         restore_dir="$(mktemp -d /var/tmp/rustic-restore.XXXXXX)"
-        ${pkgs.rustic}/bin/rustic -P test restore latest:/etc/hostname "$restore_dir/hostname"
+        ${pkgs.rustic}/bin/rustic -P test restore latest:nix/store/m0m9s80jjrsay95zbvkq4x0dmzilhw4h-etc-hostname "$restore_dir/hostname"
         cmp /etc/hostname "$restore_dir/hostname"
         echo "Rustic test snapshot restored and verified."
         ;;
@@ -145,7 +145,7 @@ in
       description = "Initialize the Rustic repository on Filen";
       after = [ "sops-install-secrets.service" ];
       requires = [ "sops-install-secrets.service" ];
-      path = [ pkgs.coreutils pkgs.rclone ];
+      path = [ pkgs.coreutils pkgs.diffutils pkgs.rclone ];
       serviceConfig = commonServiceConfig // {
         ExecStart = "${runner} init";
       };
@@ -155,7 +155,7 @@ in
       description = "Test Rustic upload using /etc/hostname";
       after = [ "sops-install-secrets.service" ];
       requires = [ "sops-install-secrets.service" ];
-      path = [ pkgs.coreutils pkgs.rclone ];
+      path = [ pkgs.coreutils pkgs.diffutils pkgs.rclone ];
       serviceConfig = commonServiceConfig // {
         ExecStart = "${runner} test";
       };
@@ -165,7 +165,7 @@ in
       description = "Restore and verify the Rustic connectivity test snapshot";
       after = [ "sops-install-secrets.service" ];
       requires = [ "sops-install-secrets.service" ];
-      path = [ pkgs.coreutils pkgs.rclone ];
+      path = [ pkgs.coreutils pkgs.diffutils pkgs.rclone ];
       serviceConfig = commonServiceConfig // {
         ExecStart = "${runner} restore-test";
       };
@@ -175,7 +175,7 @@ in
       description = "Check Rustic backup repository integrity";
       after = [ "sops-install-secrets.service" ];
       requires = [ "sops-install-secrets.service" ];
-      path = [ pkgs.coreutils pkgs.rclone ];
+      path = [ pkgs.coreutils pkgs.diffutils pkgs.rclone ];
       serviceConfig = commonServiceConfig // {
         ExecStart = "${runner} check";
         TimeoutStartSec = "6h";
@@ -194,7 +194,7 @@ in
         "podman-bookorbit-db.service"
         "podman-miniflux-db.service"
       ];
-      path = [ pkgs.coreutils pkgs.rclone ];
+      path = [ pkgs.coreutils pkgs.diffutils pkgs.rclone ];
       unitConfig = {
         RequiresMountsFor = "/workspace";
         ConditionPathIsMountPoint = "/workspace";
