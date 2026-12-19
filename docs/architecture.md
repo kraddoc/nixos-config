@@ -49,8 +49,8 @@ flake.nix
 │       │   │   └── amnezia.nix
 │       │   ├── gaming/default.nix ── steam.nix
 │       │   ├── storage/default.nix
-│   │   ├── workspace.nix
-│   │   └── backup.nix (optional Rustic-to-Filen backups)
+│       │   │   ├── workspace.nix
+│       │   │   └── backup.nix (optional Rustic-to-Filen backups)
 │       │   ├── services/self-hosted/default.nix
 │       │   │   ├── redlib.nix
 │       │   │   ├── miniflux.nix
