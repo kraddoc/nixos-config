@@ -2,7 +2,7 @@
 
 ## Status
 
-The Rustic backup module is implemented but **disabled by default**. It uses Rustic with the rclone Filen backend and targets the remote path `Backups/irkalla`. The current account has a 10 GB quota, so the first full backup must not be started until the source sizes have been checked.
+The Rustic backup module is implemented but **disabled by default**. It uses Rustic with the rclone Filen backend and targets the remote path `Backups/irkalla`. The current account has a 10 GB quota, so source sizes and available quota must be checked before the first full backup.
 
 The configuration currently includes:
 
@@ -28,7 +28,7 @@ The Filen API key is obtained with the Filen CLI's `export-api-key` command. The
 
 Keep the Filen account login credentials available independently (for example, in a password manager or offline recovery record). Do not make access to Filen depend solely on credentials encrypted by SOPS when the SOPS recovery identity itself is stored in Filen.
 
-At service start, systemd loads the four SOPS files as systemd credentials. The runner creates a mode-0600 rclone configuration in `/run/rustic-backup`; the Filen password and API key are obscured using rclone's stdin interface, so they are not passed as command-line arguments. Rclone's obscuring is not encryption. The file is short-lived runtime configuration protected by the root-only runtime directory. Rustic encrypts the backup repository contents with its separate repository password before uploading them.
+At service start, systemd loads the four SOPS files as systemd credentials. The runner creates a mode-0600 rclone configuration in a root-only runtime directory; the Filen password and API key are obscured using rclone's stdin interface, so they are not passed as command-line arguments. Rclone's obscuring is not encryption. The file is short-lived runtime configuration. Rustic encrypts the backup repository contents with its separate repository password before uploading them.
 
 ## Enablement
 
@@ -43,6 +43,7 @@ Leave `services.rusticBackup.timer.enable` disabled during initial setup and res
 - `rustic-backup-init.service`: initialize the remote repository; run once.
 - `rustic-backup-test.service`: upload a tiny snapshot containing `/etc/hostname`.
 - `rustic-backup-restore-test.service`: restore that test snapshot and compare it with the original file.
+- `rustic-backup-snapshots.service`: list repository snapshots using the same protected credentials as the backup services.
 - `rustic-backup-check.service`: check repository integrity.
 - `rustic-backup.service`: create database dumps and back up the configured application data.
 
@@ -104,19 +105,25 @@ sudo systemctl start rustic-backup-check.service
 sudo journalctl -u rustic-backup-check.service
 ```
 
-
-Only after the test snapshot has been restored successfully, and source sizes fit the quota, run the full backup:
+After the test snapshot has been restored successfully, and source sizes fit the quota, run the full backup:
 
 ```sh
 sudo systemctl start rustic-backup.service
 sudo journalctl -u rustic-backup.service
 ```
 
-Inspect the repository snapshots and run a Rustic repository check before considering the first backup complete.
+List snapshots without exposing credentials or constructing an ad hoc rclone configuration:
+
+```sh
+sudo systemctl start rustic-backup-snapshots.service
+sudo journalctl -u rustic-backup-snapshots.service --no-pager
+```
+
+This service lists all snapshots in the configured backup profile. Use the snapshot IDs and their recorded paths to select the correct snapshot for a recovery operation; do not assume that `latest` refers to the data set you intend to restore.
 
 ## Scheduling and retention
 
-The daily timer is intentionally disabled. No pruning or retention policy is configured yet. With only 10 GB available, retention must be chosen from measured repository growth rather than guessed. First measure the initial backup size and observe at least a few subsequent snapshots. Then configure a conservative retention policy and a prune/check schedule.
+The daily timer is intentionally disabled. No pruning or retention policy is configured yet. With only 10 GB available, retention must be chosen from measured repository growth rather than guessed. First measure the initial backup size and observe subsequent snapshots. Then configure a conservative retention policy and a prune/check schedule.
 
 Do not enable the timer until:
 
