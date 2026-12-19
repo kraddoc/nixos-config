@@ -13,14 +13,14 @@ let
   runner = pkgs.writeShellScript "rustic-backup-runner" ''
     set -euo pipefail
 
-    mode="${1:?Expected init, test, restore-test, restore-validation, snapshots, check, or backup}"
+    mode=''${1:?Expected init, test, restore-test, restore-validation, snapshots, check, or backup}"
     exec 9>/run/lock/rustic-backup.lock
     if ! ${pkgs.util-linux}/bin/flock -n 9; then
       echo "Another Rustic operation is already running; wait for it to finish." >&2
       exit 1
     fi
 
-    credentials="${CREDENTIALS_DIRECTORY:?systemd credentials are unavailable}"
+    credentials=''${CREDENTIALS_DIRECTORY:?systemd credentials are unavailable}"
     runtime="/run/rustic-backup-$mode-$BASHPID"
     staging="/workspace/backup-staging/rustic"
     test_staging="/var/lib/rustic-backup-test"
@@ -83,7 +83,7 @@ let
         echo "Rustic test snapshot restored and verified."
         ;;
       restore-validation)
-        snapshot="${2:?Expected a snapshot ID}"
+        snapshot=''${2:?Expected a snapshot ID}"
         if [[ ! "$snapshot" =~ ^[0-9a-f]{8,64}$ ]]; then
           echo "Snapshot ID must contain 8 to 64 lowercase hexadecimal characters." >&2
           exit 2
