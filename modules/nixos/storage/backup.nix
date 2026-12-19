@@ -211,6 +211,17 @@ in
       };
     };
 
+    systemd.services.rustic-backup-restore-bookorbit-files = {
+      description = "Restore the selected BookOrbit file snapshot into an isolated validation directory";
+      after = [ "sops-install-secrets.service" ];
+      requires = [ "sops-install-secrets.service" ];
+      path = [ pkgs.coreutils pkgs.diffutils pkgs.rclone ];
+      serviceConfig = commonServiceConfig // {
+        ExecStart = "${runner} restore-validation c747f30c";
+        TimeoutStartSec = "6h";
+      };
+    };
+
     systemd.services.rustic-backup-snapshots = {
       description = "List Rustic backup snapshots";
       after = [ "sops-install-secrets.service" ];
