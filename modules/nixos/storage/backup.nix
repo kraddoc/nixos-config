@@ -74,11 +74,11 @@ let
         install -d -m 0700 "$staging"
 
         umask 077
-        ${pkgs.podman}/bin/podman exec --user postgres bookorbit-db \
+        ${config.virtualisation.podman.package}/bin/podman exec --user postgres bookorbit-db \
           pg_dumpall --clean --if-exists --username=bookorbit \
           > "$staging/bookorbit.sql"
 
-        ${pkgs.podman}/bin/podman exec --user postgres miniflux-db \
+        ${config.virtualisation.podman.package}/bin/podman exec --user postgres miniflux-db \
           pg_dumpall --clean --if-exists --username=miniflux \
           > "$staging/miniflux.sql"
 
