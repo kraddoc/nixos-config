@@ -89,6 +89,8 @@ The SOPS creation rule contains two independently generated post-quantum age rec
 
 The public recipients in `secrets/.sops.yaml` are encryption metadata and are safe to commit. Never commit either private identity. Keep the recovery identity available in Filen and protect access to the Filen account. The recovery copy downloaded from Filen has been tested successfully against `secrets/secrets.yaml`.
 
+For disaster recovery, Bitwarden is the intended independent store for Filen login credentials and the Rustic repository password. Filen is the off-host store for the age recovery identity. The recovery identity and both configured identities have previously decrypted the tracked payload successfully. However, accessing Bitwarden and retrieving those entries from a clean replacement machine has not yet been demonstrated; intended storage does not prove retrievability. The Filen API key used by rclone is held in the SOPS payload and is available only after successful age decryption. See [backup and recovery](backup-recovery.md) for the dependency map, temporary rclone setup, and clean-machine checklist.
+
 To verify the primary identity:
 
 ```sh

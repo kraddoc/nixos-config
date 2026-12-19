@@ -13,7 +13,7 @@ The configuration currently includes:
 
 Live PostgreSQL data directories are deliberately excluded. The database dumps are created with `pg_dumpall` from inside each running database container, then included in the Rustic snapshot. The database dump files are held temporarily under `/workspace/backup-staging/rustic` and removed after the backup command exits.
 
-The NixOS configuration itself remains in GitHub. The SOPS-encrypted secrets file is also tracked there. The SOPS recovery identity has its separate off-host copy in Filen; this backup repository is not a substitute for that recovery copy.
+The NixOS configuration and encrypted SOPS payload are tracked in GitHub. Intended independent recovery locations are Bitwarden for Filen login credentials and the Rustic repository password, and Filen for the SOPS age recovery identity. The age recovery identity stored in Filen and both configured SOPS identities have previously decrypted the tracked payload successfully. Bitwarden access and retrieval of its relevant entries have not yet been demonstrated from a clean machine.
 
 ## Credentials and encryption
 
@@ -26,9 +26,32 @@ Add these four keys to `secrets/secrets.yaml` using SOPS:
 
 The Filen API key is obtained with the Filen CLI's `export-api-key` command. The Rustic repository password must be a strong, independently generated password. It is not the Filen password, the SOPS age identity, or a service database password.
 
-Keep the Filen account login credentials available independently (for example, in a password manager or offline recovery record). Do not make access to Filen depend solely on credentials encrypted by SOPS when the SOPS recovery identity itself is stored in Filen.
+Recover the Filen login credentials and Rustic repository password from Bitwarden. Use those Filen login credentials to access Filen and retrieve the age recovery identity. The Filen API key is in the SOPS payload, so it is available only after age-based decryption. Verify Bitwarden login/recovery and entry retrieval independently; their intended location alone does not prove recoverability.
 
 At service start, systemd loads the four SOPS files as systemd credentials. The runner creates a mode-0600 rclone configuration in a root-only runtime directory; the Filen password and API key are obscured using rclone's stdin interface, so they are not passed as command-line arguments. Rclone's obscuring is not encryption. The file is short-lived runtime configuration. Rustic encrypts the backup repository contents with its separate repository password before uploading them.
+
+### Recreate rclone configuration during recovery
+
+The following reproduces the runner's temporary configuration pattern after obtaining the Filen email, password, and API key. It prompts without echoing the password or API key, passes those values to `rclone obscure` through standard input, does not put them in command arguments or output, and creates a private temporary file. The obscured values are reversible obfuscation, not encryption. Keep the file only as long as needed and remove its directory when finished.
+
+```sh
+umask 077
+runtime_dir="$(mktemp -d /run/rclone-recovery.XXXXXX)"
+chmod 0700 "$runtime_dir"
+read -r -p 'Filen email: ' filen_email
+read -r -s -p 'Filen password: ' filen_password; printf '\n'
+read -r -s -p 'Filen API key: ' filen_api_key; printf '\n'
+{
+  printf '[filen]\ntype = filen\nemail = %s\nupload_concurrency = 4\n' "$filen_email"
+  printf 'password = %s\n' "$(printf '%s' "$filen_password" | rclone obscure -)"
+  printf 'api_key = %s\n' "$(printf '%s' "$filen_api_key" | rclone obscure -)"
+} > "$runtime_dir/rclone.conf"
+chmod 0600 "$runtime_dir/rclone.conf"
+unset filen_email filen_password filen_api_key
+export RCLONE_CONFIG="$runtime_dir/rclone.conf"
+```
+
+This reproduces only rclone configuration generation. It does not establish a Rustic profile or prove that the installed rclone Filen backend can authenticate. Check `rclone --help` and the installed Rustic version's help before attempting access; no clean-machine Rustic invocation is documented here as verified. After use, remove the temporary directory with `rm -rf -- "$runtime_dir"`.
 
 ## Enablement
 
@@ -180,6 +203,56 @@ Do not enable the timer until:
 5. the retention and pruning behavior has been reviewed.
 
 ## Recovery notes
+
+## Clean-machine recovery checklist
+
+This is a sequence with explicit verification stops. Items marked **checkpoint** require operator confirmation; they are not established by the documentation alone.
+
+1. Obtain NixOS installation media and install NixOS on replacement storage. The repository contains the `irkalla` hardware configuration, but its root, `/home`, `/nix`, and `/boot` filesystem UUIDs refer to the original disks. **Checkpoint:** identify replacement filesystems, update the local hardware configuration as needed, and confirm `/workspace` storage is available and mounted at its configured path. No installation command is prescribed here because the correct partitioning and mount layout are machine-specific.
+2. Obtain access to GitHub and retrieve this repository, including its tracked encrypted `secrets/secrets.yaml`; then retrieve the locked flake inputs. **Checkpoint:** ensure the checkout contains the encrypted payload and flake lock and that network access can fetch the inputs. GitHub retrieval does not require SOPS credentials.
+3. Sign in to Bitwarden from the replacement environment and retrieve the Filen login credentials and Rustic repository password. **Checkpoint:** this independent Bitwarden access path has not yet been demonstrated in a clean-machine exercise.
+4. Sign in to Filen and download the age recovery identity. **Checkpoint:** the Filen-stored identity and both configured identities have previously been tested against the tracked payload, but retrieval following a clean-machine Bitwarden login has not been demonstrated.
+5. Use an age/SOPS version supporting the configured `age1pq1` recipients and verify decryption without displaying plaintext:
+
+   ```sh
+   SOPS_AGE_KEY_FILE=/secure/path/sops-recovery.txt \
+     sops decrypt --output /dev/null secrets/secrets.yaml
+   ```
+
+   **Checkpoint:** successful decryption with the Filen-retrieved identity has previously been reported. Repeat after retrieval and confirm exit status. Do not print decrypted YAML.
+6. Recover the Filen API key from the SOPS payload using a protected editor or secret-handling workflow; do not send it to terminal output or logs. It is not independently stored in Bitwarden according to the current documented arrangement. Create the temporary rclone configuration using the procedure above. **Checkpoint:** verify that rclone can authenticate to the configured Filen backend; this clean-machine operation has not been tested.
+7. Obtain Rustic and rclone from the NixOS configuration or compatible packages. Supply the Rustic repository password through a private password file and follow the installed Rustic help to configure/access the `rclone:filen:Backups/irkalla` repository. **Checkpoint:** the exact manual Rustic commands for clean-machine repository listing and restore have not been verified. Do not initialize the repository during recovery.
+8. Select a snapshot by its ID and recorded paths after listing snapshots. Do not assume `latest` is the desired recovery point. **Checkpoint:** confirm the selected snapshot contains the needed database dumps and file paths before restoring.
+9. Restore the BookOrbit books/app-data snapshot and the SQL dump snapshot to new, isolated destinations. The existing validation service IDs (`35873a80` for SQL and `c747f30c` for BookOrbit files) are historical examples only. **Checkpoint:** exact arbitrary-snapshot restore commands are not documented as clean-machine tested; Rustic 0.12.0 syntax is noted above, but verify the installed version help and destination behavior before use.
+10. Install/deploy the NixOS configuration only after adapting hardware UUIDs and confirming `/workspace`. Provision the recovered age identity at `/var/lib/sops-nix/key.txt` with root ownership, mode `0400`, and a root-owned parent directory mode `0700`. Build and activate only after reviewing the resulting host configuration and service dependencies. **Checkpoint:** no clean-install deployment has been tested.
+11. Restore each SQL dump only into a clean compatible database cluster: BookOrbit PostgreSQL 16 and Miniflux PostgreSQL 18. The dumps include destructive `DROP` statements. Existing import commands in the validation section apply to the retained isolated validation containers, not arbitrary replacement containers. **Checkpoint:** prepare and verify fresh-cluster import commands for the actual replacement deployment; do not reuse validation-container commands blindly.
+12. Restore BookOrbit books and application data to `/workspace/services/bookorbit/books` and `/workspace/services/bookorbit/data/app`, with ownership and permissions appropriate to the configured containers. Start/rebuild services and verify database connectivity, BookOrbit library and account access, and Miniflux feed/login behavior. **Checkpoint:** application-level recovery has not been tested.
+
+### Recovery dependency map
+
+```text
+NixOS installer ──> replacement host/storage ──> repository + flake inputs from GitHub
+Bitwarden ──> Filen login ──> age recovery identity in Filen ──> decrypt SOPS payload
+                                                       └──────> Filen API key
+Bitwarden ──> Rustic repository password
+Filen login + SOPS API key ──> temporary rclone config ──┐
+Rustic password ─────────────────────────────────────────┴─> list/restore Rustic snapshots
+Restored SQL + files + compatible clean services ──> application verification
+```
+
+The repository, NixOS installer, and Bitwarden access are independent starting points. The SOPS payload is accessible after GitHub retrieval but decrypting it depends on the Filen-retrieved age identity. Backup access then depends on both Filen/rclone authentication and the Rustic password. No documented recovery step inherently requires the original machine; the clean-machine exercise remains necessary to verify that assumption in practice.
+
+### Remaining unverified operations
+
+- Bitwarden recovery/login and retrieval of the two relevant entries from a clean machine.
+- Filen login and retrieval of the age identity after that Bitwarden recovery.
+- Clean-machine rclone authentication using the recovered Filen credentials and API key.
+- Rustic repository listing and arbitrary snapshot restore from the replacement environment.
+- NixOS installation, flake input retrieval, storage adaptation, SOPS provisioning, and service activation on replacement hardware.
+- Importing the dumps into fresh PostgreSQL 16 and 18 clusters in that environment.
+- Combined application startup and functional verification with restored databases and BookOrbit files.
+
+Previously tested: both configured SOPS identities and the Filen-stored age identity decrypted the tracked payload; on 2026-12-19 the SQL snapshot and BookOrbit file snapshot were restored separately on `irkalla`; SQL imports and row-count comparisons were performed in isolated validation containers. These tests do not establish full disaster recovery.
 
 The repository password is required to decrypt Rustic backups. Preserve it independently of the host and Filen account, ideally in the same secure recovery process used for the SOPS recovery identity. Losing the Rustic repository password makes the backup contents unrecoverable.
 
