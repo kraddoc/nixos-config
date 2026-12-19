@@ -71,7 +71,7 @@ The first command creates the private identity; the second prints its public rec
 To test that the configured identity and installed SOPS executable can decrypt the tracked file without displaying plaintext, run on the host:
 
 ```sh
-sudo env SOPS_AGE_KEY_FILE=/var/lib/sops-nix/key.txt \\
+sudo env SOPS_AGE_KEY_FILE=/var/lib/sops-nix/key.txt \
   sops decrypt --output /dev/null secrets/secrets.yaml
 ```
 
@@ -82,21 +82,21 @@ A successful exit verifies decryption with that identity and that SOPS executabl
 The SOPS creation rule contains two independently generated post-quantum age recipients:
 
 - **Primary identity:** stored on the host at `/var/lib/sops-nix/key.txt`.
-- **Recovery identity:** stored separately in Filen Cloud Storage. It is not stored in the repository or on the host as the sole backup.
+- **Recovery identity:** its off-host backup is stored in Filen Cloud Storage. A local working copy may also exist, but the host copy is not the only recovery copy.
 
 The public recipients in `secrets/.sops.yaml` are encryption metadata and are safe to commit. Never commit either private identity. Keep the recovery identity available in Filen and protect access to the Filen account. The recovery copy downloaded from Filen has been tested successfully against `secrets/secrets.yaml`.
 
 To verify the primary identity:
 
 ```sh
-sudo env SOPS_AGE_KEY_FILE=/var/lib/sops-nix/key.txt \\
+sudo env SOPS_AGE_KEY_FILE=/var/lib/sops-nix/key.txt \
   sops decrypt --output /dev/null secrets/secrets.yaml
 ```
 
 To verify a recovery identity downloaded from Filen, substitute the path to the downloaded private identity:
 
 ```sh
-SOPS_AGE_KEY_FILE=/path/to/sops-recovery.txt \\
+SOPS_AGE_KEY_FILE=/path/to/sops-recovery.txt \
   sops decrypt --output /dev/null secrets/secrets.yaml
 ```
 
