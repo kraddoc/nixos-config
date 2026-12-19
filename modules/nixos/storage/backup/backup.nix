@@ -155,6 +155,7 @@ in
       util-linux
       (writeShellScriptBin "backup" (builtins.readFile ./backup.sh))
       (writeShellScriptBin "rustic-backup-restore" (builtins.readFile ./rustic-backup-restore.sh))
+      (writeShellScriptBin "rustic-backup-prune" (builtins.readFile ./rustic-backup-prune.sh))
     ];
 
     sops.secrets = {
