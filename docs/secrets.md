@@ -32,7 +32,7 @@ The flake imports the sops-nix NixOS module. `modules/nixos/secrets.nix` configu
 
 An assertion requires the encrypted file to exist before the host configuration can be built. When it exists, sops-nix declares the runtime secrets and materializes them under `/run/secrets` during system activation.
 
-The encrypted file currently contains the existing service keys below. The new `miniflux_config_api_key` must be added with SOPS before activating the Miniflux configuration service:
+The encrypted file contains the service credentials listed below. Add `miniflux_config_api_key` with SOPS before activating the Miniflux configuration service. The four `rustic_...` keys are required only when enabling the optional Rustic backup module; add them before setting `services.rusticBackup.enable = true`:
 
 - `bookorbit_postgres_password`
 - `bookorbit_jwt_secret`
