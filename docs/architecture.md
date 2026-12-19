@@ -48,7 +48,9 @@ flake.nix
 │       │   │   ├── networking.nix
 │       │   │   └── amnezia.nix
 │       │   ├── gaming/default.nix ── steam.nix
-│       │   ├── storage/default.nix ── workspace.nix
+│       │   ├── storage/default.nix
+│       │   │   ├── workspace.nix
+│       │   │   └── backup/default.nix ── backup.nix (Rustic-to-Filen backups)
 │       │   ├── services/self-hosted/default.nix
 │       │   │   ├── redlib.nix
 │       │   │   ├── miniflux.nix
@@ -123,7 +125,7 @@ Home Manager, sops-nix and the application flakes follow the main nixpkgs input 
 
 The generated host configuration mounts Btrfs for root, home, and Nix, and a VFAT EFI partition. The NixOS storage module mounts a separate XFS filesystem at `/workspace`. Nix build directories, temporary paths, general AI/ML caches, and service data are placed below that mount. The exact persistent paths and mount dependency are in [operations](operations.md).
 
-Self-hosted applications run as Podman OCI containers. BookOrbit uses a dedicated Podman network and PostgreSQL-compatible pgvector database; Miniflux uses PostgreSQL on the default Podman network. The NixOS `secrets.nix` module declares runtime files from the tracked encrypted `secrets/secrets.yaml` payload. The configured post-quantum age recipient is in `secrets/.sops.yaml`; the host identity is expected at `/var/lib/sops-nix/key.txt`. BookOrbit and Miniflux container units require the sops-nix systemd installation unit before starting. See [operations](operations.md) and [secrets](secrets.md) for ports, secret mounts, update behavior, and backup status.
+Self-hosted applications run as Podman OCI containers. BookOrbit uses a dedicated Podman network and PostgreSQL-compatible pgvector database; Miniflux uses PostgreSQL on the default Podman network. The NixOS `secrets.nix` module declares runtime files from the tracked encrypted `secrets/secrets.yaml` payload. The configured post-quantum age recipients are in `secrets/.sops.yaml`; the host identity is expected at `/var/lib/sops-nix/key.txt`. BookOrbit and Miniflux container units require the sops-nix systemd installation unit before starting. The Rustic backup module uses the same SOPS mechanism for Filen credentials and a separate Rustic repository password. Its reusable options default to disabled, but the storage composition enables it and its timers for `irkalla`. See [operations](operations.md), [secrets](secrets.md), and [backup and recovery](backup-recovery.md) for ports, secret mounts, update behavior, and backup status.
 
 ## Multi-host target
 

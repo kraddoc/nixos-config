@@ -1,0 +1,276 @@
+{ config, lib, pkgs, ... }:
+
+let
+  cfg = config.services.rusticBackup;
+
+  credentialFiles = [
+    "filen-email:/run/secrets/rustic-filen-email"
+    "filen-password:/run/secrets/rustic-filen-password"
+    "filen-api-key:/run/secrets/rustic-filen-api-key"
+    "rustic-password:/run/secrets/rustic-repository-password"
+  ];
+
+  runner = pkgs.writeShellScript "rustic-backup-runner" ''
+    set -euo pipefail
+
+    mode="''${1:?Expected init, test, restore-test, snapshots, check, or backup}"
+    exec 9>/run/lock/rustic-backup.lock
+    if ! ${pkgs.util-linux}/bin/flock -n 9; then
+      echo "Another Rustic operation is already running; wait for it to finish." >&2
+      exit 1
+    fi
+
+    credentials="''${CREDENTIALS_DIRECTORY:?systemd credentials are unavailable}"
+    runtime="/run/rustic-backup-$mode-$BASHPID"
+    staging="/workspace/backup-staging/rustic"
+    test_staging="/var/lib/rustic-backup-test"
+    restore_dir=""
+
+    cleanup() {
+      rm -rf "$runtime"
+      if [[ "$mode" == "backup" && -d "$staging" ]]; then
+        rm -f "$staging/bookorbit.sql" "$staging/miniflux.sql"
+      fi
+      if [[ "$mode" == "test" ]]; then
+        rm -rf "$test_staging"
+      fi
+      if [[ -n "$restore_dir" ]]; then
+        rm -rf "$restore_dir"
+      fi
+    }
+    trap cleanup EXIT
+
+    filen_email="$(<"$credentials/filen-email")"
+    filen_password="$(<"$credentials/filen-password")"
+    filen_api_key="$(<"$credentials/filen-api-key")"
+
+    if [[ -z "$filen_email" || -z "$filen_password" || -z "$filen_api_key" ]]; then
+      echo "Filen credentials are incomplete." >&2
+      exit 1
+    fi
+
+    install -d -m 0700 "$runtime"
+    {
+      printf '[filen]\n'
+      printf 'type = filen\n'
+      printf 'email = %s\n' "$filen_email"
+      printf 'upload_concurrency = 4\n'
+      printf 'password = %s\n' "$(printf '%s' "$filen_password" | ${pkgs.rclone}/bin/rclone obscure -)"
+      printf 'api_key = %s\n' "$(printf '%s' "$filen_api_key" | ${pkgs.rclone}/bin/rclone obscure -)"
+    } > "$runtime/rclone.conf"
+    chmod 0600 "$runtime/rclone.conf"
+
+    export RCLONE_CONFIG="$runtime/rclone.conf"
+    export RUSTIC_PASSWORD_FILE="$credentials/rustic-password"
+    export RUSTIC_CACHE_DIR="/var/cache/rustic"
+
+    case "$mode" in
+      init)
+        ${pkgs.rustic}/bin/rustic -P backup init
+        ;;
+      test)
+        install -d -m 0700 "$test_staging"
+        cat /etc/hostname > "$test_staging/hostname"
+        chmod 0600 "$test_staging/hostname"
+        ${pkgs.rustic}/bin/rustic -P test backup
+        ;;
+      restore-test)
+        restore_dir="$(mktemp -d /var/tmp/rustic-restore.XXXXXX)"
+        ${pkgs.rustic}/bin/rustic -P test restore \
+          latest:/var/lib/rustic-backup-test/ "$restore_dir/" \
+          --filter-paths /var/lib/rustic-backup-test
+        cmp /etc/hostname "$restore_dir/hostname"
+        echo "Rustic test snapshot restored and verified."
+        ;;
+      snapshots)
+        ${pkgs.rustic}/bin/rustic -P backup snapshots --all
+        ;;
+      check)
+        ${pkgs.rustic}/bin/rustic -P backup check
+        ;;
+      backup)
+        install -d -m 0700 "$staging"
+
+        umask 077
+        ${config.virtualisation.podman.package}/bin/podman exec --user postgres bookorbit-db \
+          pg_dumpall --clean --if-exists --username=bookorbit \
+          > "$staging/bookorbit.sql"
+
+        ${config.virtualisation.podman.package}/bin/podman exec --user postgres miniflux-db \
+          pg_dumpall --clean --if-exists --username=miniflux \
+          > "$staging/miniflux.sql"
+
+        ${pkgs.rustic}/bin/rustic -P backup backup
+        ;;
+      *)
+        echo "Unknown operation: $mode" >&2
+        exit 2
+        ;;
+    esac
+  '';
+
+  pruneScript = pkgs.writeShellScriptBin "rustic-backup-prune" (builtins.readFile ./rustic-backup-prune.sh);
+
+  commonServiceConfig = {
+    Type = "oneshot";
+    User = "root";
+    Group = "root";
+    UMask = "0077";
+    LoadCredential = credentialFiles;
+    CacheDirectory = "rustic";
+    CacheDirectoryMode = "0700";
+  };
+in
+{
+  options.services.rusticBackup = {
+    enable = lib.mkEnableOption "Rustic backups to Filen";
+
+    timer.enable = lib.mkOption {
+      type = lib.types.bool;
+      default = false;
+      description = "Enable daily backups and weekly retention pruning after a successful restore test.";
+    };
+  };
+
+  config = lib.mkIf cfg.enable {
+    environment.systemPackages = with pkgs; [
+      filen-cli
+      jq
+      rclone
+      rustic
+      util-linux
+      (writeShellScriptBin "backup" (builtins.readFile ./backup.sh))
+      (writeShellScriptBin "rustic-backup-restore" (builtins.readFile ./rustic-backup-restore.sh))
+      pruneScript
+      (writeShellScriptBin "rustic-backup-delete-all" (builtins.readFile ./rustic-backup-delete-all.sh))
+    ];
+
+    sops.secrets = {
+      rustic-filen-email = {
+        key = "rustic_filen_email";
+        mode = "0400";
+      };
+      rustic-filen-password = {
+        key = "rustic_filen_password";
+        mode = "0400";
+      };
+      rustic-filen-api-key = {
+        key = "rustic_filen_api_key";
+        mode = "0400";
+      };
+      rustic-repository-password = {
+        key = "rustic_repository_password";
+        mode = "0400";
+      };
+    };
+
+    environment.etc."rustic/backup.toml".source = ./backup.toml;
+    environment.etc."rustic/test.toml".source = ./test.toml;
+    environment.etc."rustic/retention.toml".source = ./retention.toml;
+
+    systemd.services.rustic-backup-init = {
+      description = "Initialize the Rustic repository on Filen";
+      after = [ "sops-install-secrets.service" ];
+      requires = [ "sops-install-secrets.service" ];
+      path = [ pkgs.coreutils pkgs.diffutils pkgs.rclone ];
+      serviceConfig = commonServiceConfig // {
+        ExecStart = "${runner} init";
+      };
+    };
+
+    systemd.services.rustic-backup-test = {
+      description = "Test Rustic upload using /etc/hostname";
+      after = [ "sops-install-secrets.service" ];
+      requires = [ "sops-install-secrets.service" ];
+      path = [ pkgs.coreutils pkgs.diffutils pkgs.rclone ];
+      serviceConfig = commonServiceConfig // {
+        ExecStart = "${runner} test";
+      };
+    };
+
+    systemd.services.rustic-backup-restore-test = {
+      description = "Restore and verify the Rustic connectivity test snapshot";
+      after = [ "sops-install-secrets.service" ];
+      requires = [ "sops-install-secrets.service" ];
+      path = [ pkgs.coreutils pkgs.diffutils pkgs.rclone ];
+      serviceConfig = commonServiceConfig // {
+        ExecStart = "${runner} restore-test";
+      };
+    };
+
+    systemd.services.rustic-backup-snapshots = {
+      description = "List Rustic backup snapshots";
+      after = [ "sops-install-secrets.service" ];
+      requires = [ "sops-install-secrets.service" ];
+      path = [ pkgs.coreutils pkgs.diffutils pkgs.rclone ];
+      serviceConfig = commonServiceConfig // {
+        ExecStart = "${runner} snapshots";
+      };
+    };
+
+    systemd.services.rustic-backup-check = {
+      description = "Check Rustic backup repository integrity";
+      after = [ "sops-install-secrets.service" ];
+      requires = [ "sops-install-secrets.service" ];
+      path = [ pkgs.coreutils pkgs.diffutils pkgs.rclone ];
+      serviceConfig = commonServiceConfig // {
+        ExecStart = "${runner} check";
+        TimeoutStartSec = "6h";
+      };
+    };
+
+    systemd.services.rustic-backup = {
+      description = "Back up NixOS service data to Filen with Rustic";
+      after = [
+        "sops-install-secrets.service"
+        "podman-bookorbit-db.service"
+        "podman-miniflux-db.service"
+      ];
+      requires = [
+        "sops-install-secrets.service"
+        "podman-bookorbit-db.service"
+        "podman-miniflux-db.service"
+      ];
+      path = [ pkgs.coreutils pkgs.diffutils pkgs.rclone ];
+      unitConfig = {
+        RequiresMountsFor = "/workspace";
+        ConditionPathIsMountPoint = "/workspace";
+      };
+      serviceConfig = commonServiceConfig // {
+        ExecStart = "${runner} backup";
+        TimeoutStartSec = "6h";
+      };
+    };
+
+    systemd.services.rustic-backup-prune = {
+      description = "Apply Rustic backup retention and prune the Filen repository";
+      after = [ "sops-install-secrets.service" ];
+      requires = [ "sops-install-secrets.service" ];
+      path = [ pkgs.coreutils pkgs.jq pkgs.rclone pkgs.rustic pkgs.util-linux ];
+      serviceConfig = commonServiceConfig // {
+        ExecStart = "${pruneScript}/bin/rustic-backup-prune --scheduled";
+        TimeoutStartSec = "6h";
+      };
+    };
+
+    systemd.timers.rustic-backup = lib.mkIf cfg.timer.enable {
+      wantedBy = [ "timers.target" ];
+      timerConfig = {
+        OnCalendar = "*-*-* 03:30:00";
+        Persistent = true;
+        RandomizedDelaySec = "30m";
+        Unit = "rustic-backup.service";
+      };
+    };
+
+    systemd.timers.rustic-backup-prune = lib.mkIf cfg.timer.enable {
+      wantedBy = [ "timers.target" ];
+      timerConfig = {
+        OnCalendar = "Sun *-*-* 05:00:00";
+        Persistent = true;
+        RandomizedDelaySec = "30m";
+        Unit = "rustic-backup-prune.service";
+      };
+    };
+  };
+}

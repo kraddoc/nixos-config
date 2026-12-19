@@ -18,6 +18,7 @@ Each ADR uses the same sections: context, decision, alternatives, consequences, 
 - [ADR-0004: Miniflux replaces FreshRSS](0004-miniflux-replaces-freshrss.md)
 - [ADR-0005: Podman OCI containers for self-hosted services](0005-podman-oci-services.md)
 - [ADR-0006: SOPS + age for service credentials](0006-sops-age-secrets.md)
+- [ADR-0007: Rustic backups with Filen storage](0007-rustic-backups-with-filen.md)
 
 ## Current maintainer direction
 
