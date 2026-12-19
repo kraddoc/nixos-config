@@ -146,6 +146,8 @@ in
       filen-cli
       rclone
       rustic
+      (writeShellScriptBin "backup" (builtins.readFile ./backup.sh))
+      (writeShellScriptBin "rustic-backup-restore" (builtins.readFile ./rustic-backup-restore.sh))
     ];
 
     sops.secrets = {
