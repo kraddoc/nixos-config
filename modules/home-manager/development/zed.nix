@@ -59,14 +59,6 @@
       agent_servers = {
         codex-acp = {
           type = "registry";
-
-          favorite_config_option_values = {
-            model = [
-              "gpt-6.3-astra"
-              "claude-opus-5-5"
-              "gpt-6-luna"
-            ];
-          };
         };
       };
 
