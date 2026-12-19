@@ -64,6 +64,10 @@ if ! rustic -P backup snapshots --json >"$runtime_dir/snapshots.json" 2>"$runtim
   cat "$runtime_dir/snapshots.log" >&2
   exit 1
 fi
+if ! jq -e 'type == "array"' "$runtime_dir/snapshots.json" >/dev/null; then
+  echo "Rustic returned an unexpected snapshot listing format." >&2
+  exit 1
+fi
 
 # Rustic emits either a flat snapshot array or grouped objects containing
 # "snapshots". Normalize both forms, then show newest snapshots first.
@@ -109,7 +113,7 @@ snapshot_ids=()
 for i in "${!snapshot_records[@]}"; do
   record="$(printf '%s' "${snapshot_records[$i]}" | base64 --decode)"
   snapshot_id="$(jq -r '.id' <<<"$record")"
-  snapshot_time="$(jq -r '.time // "unknown date" | sub("T"; " ") | sub("\\.[0-9]+([+-].*)?$"; " \\1")' <<<"$record")"
+  snapshot_time="$(jq -r '.time // "unknown date" | sub("T"; " ") | sub("\\.[0-9]+"; "")' <<<"$record")"
   snapshot_host="$(jq -r '.hostname // "unknown host"' <<<"$record")"
   snapshot_label="$(jq -r '.label // empty' <<<"$record")"
   snapshot_paths="$(jq -r 'if (.paths | type) == "array" then .paths | join(", ") else (.paths // "unknown paths") end' <<<"$record")"
