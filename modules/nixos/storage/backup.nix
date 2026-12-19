@@ -16,7 +16,7 @@ let
     mode="''${1:?Expected 'init' or 'backup'}"
     credentials="''${CREDENTIALS_DIRECTORY:?systemd credentials are unavailable}"
     runtime="/run/rustic-backup"
-    staging="''${STATE_DIRECTORY:?systemd state directory is unavailable}/staging"
+    staging="/workspace/backup-staging/rustic"
 
     filen_email="$(<"$credentials/filen-email")"
     filen_password="$(<"$credentials/filen-password")"
@@ -88,8 +88,6 @@ let
     LoadCredential = credentialFiles;
     RuntimeDirectory = "rustic-backup";
     RuntimeDirectoryMode = "0700";
-    StateDirectory = "rustic-backup";
-    StateDirectoryMode = "0700";
     CacheDirectory = "rustic";
     CacheDirectoryMode = "0700";
   };
