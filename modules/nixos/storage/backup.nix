@@ -17,12 +17,16 @@ let
     credentials="''${CREDENTIALS_DIRECTORY:?systemd credentials are unavailable}"
     runtime="/run/rustic-backup-$mode-$BASHPID"
     staging="/workspace/backup-staging/rustic"
+    test_staging="/var/lib/rustic-backup-test"
     restore_dir=""
 
     cleanup() {
       rm -rf "$runtime"
       if [[ "$mode" == "backup" && -d "$staging" ]]; then
         rm -f "$staging/bookorbit.sql" "$staging/miniflux.sql"
+      fi
+      if [[ "$mode" == "test" ]]; then
+        rm -rf "$test_staging"
       fi
       if [[ -n "$restore_dir" ]]; then
         rm -rf "$restore_dir"
@@ -59,12 +63,16 @@ let
         ${pkgs.rustic}/bin/rustic -P backup init
         ;;
       test)
+        install -d -m 0700 "$test_staging"
+        cat /etc/hostname > "$test_staging/hostname"
+        chmod 0600 "$test_staging/hostname"
         ${pkgs.rustic}/bin/rustic -P test backup
         ;;
       restore-test)
         restore_dir="$(mktemp -d /var/tmp/rustic-restore.XXXXXX)"
-        ${pkgs.rustic}/bin/rustic -P test restore latest:/etc/hostname "$restore_dir/hostname"
-        cmp /etc/hostname "$restore_dir/hostname"
+        ${pkgs.rustic}/bin/rustic -P test restore \
+          latest:/var/lib/rustic-backup-test/ "$restore_dir/" \
+          --filter-path /var/lib/rustic-backup-test
         cmp /etc/hostname "$restore_dir/hostname"
         echo "Rustic test snapshot restored and verified."
         ;;
