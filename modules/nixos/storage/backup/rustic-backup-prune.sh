@@ -61,19 +61,38 @@ export RUSTIC_CACHE_DIR="/var/cache/rustic"
 install -d -m 0700 "$RUSTIC_CACHE_DIR"
 
 echo "Retention policy:"
-echo "  Daily snapshots:   7"
-echo "  Weekly snapshots:  4"
-echo "  Monthly snapshots: 3"
+echo "  Daily: 7   Weekly: 4   Monthly: 3"
 echo
-echo "Preview only — no snapshots will be removed:"
-echo "---------------------------------------------"
-rustic -P backup -P retention forget --dry-run
+
+echo "Checking which snapshots would be removed..."
+if ! preview_json="$(rustic -P backup -P retention forget --dry-run --json 2>"$runtime_dir/preview.log")"; then
+  cat "$runtime_dir/preview.log" >&2
+  exit 1
+fi
+
+remove_count="$(jq '[.[] | .items[] | select(.keep == false)] | length' <<<"$preview_json")"
+
+if [[ "$remove_count" -eq 0 ]]; then
+  echo "No snapshots would be removed. Repository unchanged."
+  exit 0
+fi
+
+echo "Snapshots to be pruned:"
+jq -r '
+  .[] | .items[] | select(.keep == false) |
+  [
+    .snapshot.id[0:8],
+    (.snapshot.time | sub("T"; " ") | sub("\\.[0-9]+.*$"; "")),
+    (.snapshot.paths | join(", "))
+  ] | @tsv
+' <<<"$preview_json" | while IFS=$'\t' read -r id timestamp paths; do
+  printf '  %-8s  %-25s  %s\n' "$id" "$timestamp" "$paths"
+done
 
 echo
-echo "Review the list above. The policy is applied independently to each"
-echo "snapshot group (host, label, and paths). Pruning may take time and"
-echo "may transfer data to repack partially used repository files."
-printf '\nPermanently remove the snapshots marked for removal and prune the repository? [y/N] '
+printf '%s snapshots would be removed.\n' "$remove_count"
+echo "Pruning may take time and may transfer data to repack partially used repository files."
+printf 'Proceed? [y/N] '
 IFS= read -r answer
 case "$answer" in
   y|Y|yes|YES) ;;
