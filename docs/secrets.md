@@ -32,7 +32,7 @@ The flake imports the sops-nix NixOS module. `modules/nixos/secrets.nix` configu
 
 An assertion requires the encrypted file to exist before the host configuration can be built. When it exists, sops-nix declares the runtime secrets and materializes them under `/run/secrets` during system activation.
 
-The encrypted file contains the service credentials listed below. Add `miniflux_config_api_key` with SOPS before activating the Miniflux configuration service. The four `rustic_...` keys are required only when enabling the optional Rustic backup module; add them before setting `services.rusticBackup.enable = true`:
+The encrypted file contains the service credentials listed below. Add `miniflux_config_api_key` with SOPS before activating the Miniflux configuration service. The four `rustic_...` keys are required by the Rustic backup module, which is enabled through the storage composition on `irkalla`; keep them present while that module is enabled:
 
 - `bookorbit_postgres_password`
 - `bookorbit_jwt_secret`
@@ -41,7 +41,7 @@ The encrypted file contains the service credentials listed below. Add `miniflux_
 - `miniflux_admin_password`
 - `miniflux_database_url`
 - `miniflux_config_api_key` — dedicated API key for declarative Miniflux presentation settings.
-- `rustic_filen_email`, `rustic_filen_password`, and `rustic_filen_api_key` — Filen credentials used by the optional Rustic backup module.
+- `rustic_filen_email`, `rustic_filen_password`, and `rustic_filen_api_key` — Filen credentials used by the Rustic backup module.
 - `rustic_repository_password` — independent password encrypting the Rustic backup repository.
 
 The BookOrbit PostgreSQL password is declared twice so it can be mounted with the appropriate ownership for the application and database containers. This is one encrypted value, not two separate credentials.
