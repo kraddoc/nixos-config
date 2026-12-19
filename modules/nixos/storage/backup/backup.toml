@@ -1,0 +1,16 @@
+[repository]
+repository = "rclone:filen:Backups/irkalla"
+
+[backup]
+exclude-if-present = [".nobackup", "CACHEDIR.TAG"]
+
+[[backup.snapshots]]
+name = "bookorbit-files"
+sources = [
+  "/workspace/services/bookorbit/books",
+  "/workspace/services/bookorbit/data/app",
+]
+
+[[backup.snapshots]]
+name = "postgresql-dumps"
+sources = ["/workspace/backup-staging/rustic"]

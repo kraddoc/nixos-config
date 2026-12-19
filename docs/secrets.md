@@ -32,7 +32,7 @@ The flake imports the sops-nix NixOS module. `modules/nixos/secrets.nix` configu
 
 An assertion requires the encrypted file to exist before the host configuration can be built. When it exists, sops-nix declares the runtime secrets and materializes them under `/run/secrets` during system activation.
 
-The encrypted file currently contains the existing service keys below. The new `miniflux_config_api_key` must be added with SOPS before activating the Miniflux configuration service:
+The encrypted file contains the service credentials listed below. Add `miniflux_config_api_key` with SOPS before activating the Miniflux configuration service. The four `rustic_...` keys are required only when enabling the optional Rustic backup module; add them before setting `services.rusticBackup.enable = true`:
 
 - `bookorbit_postgres_password`
 - `bookorbit_jwt_secret`
@@ -41,6 +41,8 @@ The encrypted file currently contains the existing service keys below. The new `
 - `miniflux_admin_password`
 - `miniflux_database_url`
 - `miniflux_config_api_key` — dedicated API key for declarative Miniflux presentation settings.
+- `rustic_filen_email`, `rustic_filen_password`, and `rustic_filen_api_key` — Filen credentials used by the optional Rustic backup module.
+- `rustic_repository_password` — independent password encrypting the Rustic backup repository.
 
 The BookOrbit PostgreSQL password is declared twice so it can be mounted with the appropriate ownership for the application and database containers. This is one encrypted value, not two separate credentials.
 
@@ -86,6 +88,8 @@ The SOPS creation rule contains two independently generated post-quantum age rec
 - **Recovery identity:** its off-host backup is stored in Filen Cloud Storage. A local working copy may also exist, but the host copy is not the only recovery copy.
 
 The public recipients in `secrets/.sops.yaml` are encryption metadata and are safe to commit. Never commit either private identity. Keep the recovery identity available in Filen and protect access to the Filen account. The recovery copy downloaded from Filen has been tested successfully against `secrets/secrets.yaml`.
+
+For disaster recovery, Bitwarden is the intended independent store for Filen login credentials and the Rustic repository password. Filen is the off-host store for the age recovery identity. The recovery identity and both configured identities have previously decrypted the tracked payload successfully. However, accessing Bitwarden and retrieving those entries from a clean replacement machine has not yet been demonstrated; intended storage does not prove retrievability. The Filen API key used by rclone is held in the SOPS payload and is available only after successful age decryption. See [backup and recovery](backup-recovery.md) for the dependency map, temporary rclone setup, and clean-machine checklist.
 
 To verify the primary identity:
 

@@ -1,0 +1,7 @@
+# Applied manually by the backup prune command.
+# Each host/label/path snapshot group receives this policy independently.
+[forget]
+group-by = "host,label,paths"
+keep-daily = 7
+keep-weekly = 4
+keep-monthly = 3
