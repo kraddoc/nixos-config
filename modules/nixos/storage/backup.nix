@@ -177,6 +177,7 @@ in
       path = [ pkgs.coreutils ];
       serviceConfig = commonServiceConfig // {
         ExecStart = "${runner} check";
+        TimeoutStartSec = "6h";
       };
     };
 
