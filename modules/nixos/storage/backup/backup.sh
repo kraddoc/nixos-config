@@ -56,6 +56,7 @@ Commands:
   status    Show a simple summary of backup status
   restore   Interactively restore a snapshot into a safe, separate directory
   prune     Preview retention, then confirm snapshot removal and pruning
+  delete-all  Remove every snapshot and prune the repository (irreversible)
   help      Show this help
 HELP
 }
@@ -76,6 +77,9 @@ case "$command" in
     ;;
   prune)
     run_privileged rustic-backup-prune
+    ;;
+  delete-all)
+    run_privileged rustic-backup-delete-all
     ;;
   help|-h|--help)
     show_help
