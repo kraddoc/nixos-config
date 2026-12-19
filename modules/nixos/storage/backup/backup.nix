@@ -14,6 +14,12 @@ let
     set -euo pipefail
 
     mode="''${1:?Expected init, test, restore-test, restore-validation, snapshots, check, or backup}"
+    exec 9>/run/lock/rustic-backup.lock
+    if ! ${pkgs.util-linux}/bin/flock -n 9; then
+      echo "Another Rustic operation is already running; wait for it to finish." >&2
+      exit 1
+    fi
+
     credentials="''${CREDENTIALS_DIRECTORY:?systemd credentials are unavailable}"
     runtime="/run/rustic-backup-$mode-$BASHPID"
     staging="/workspace/backup-staging/rustic"
@@ -146,6 +152,7 @@ in
       filen-cli
       rclone
       rustic
+      util-linux
       (writeShellScriptBin "backup" (builtins.readFile ./backup.sh))
       (writeShellScriptBin "rustic-backup-restore" (builtins.readFile ./rustic-backup-restore.sh))
     ];
@@ -171,6 +178,7 @@ in
 
     environment.etc."rustic/backup.toml".source = ./backup.toml;
     environment.etc."rustic/test.toml".source = ./test.toml;
+    environment.etc."rustic/retention.toml".source = ./retention.toml;
 
     systemd.services.rustic-backup-init = {
       description = "Initialize the Rustic repository on Filen";

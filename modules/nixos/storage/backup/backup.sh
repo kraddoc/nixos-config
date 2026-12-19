@@ -55,11 +55,12 @@ Commands:
   now       Run a backup now and show its result
   status    Show a simple summary of backup status
   restore   Interactively restore a snapshot into a safe, separate directory
+  prune     Preview retention, then confirm snapshot removal and pruning
   help      Show this help
 HELP
 }
 
-command="${1:-help}"
+command="\${1:-help}"
 case "$command" in
   now)
     run_privileged systemctl start rustic-backup.service
@@ -72,6 +73,9 @@ case "$command" in
     ;;
   restore)
     run_privileged rustic-backup-restore
+    ;;
+  prune)
+    run_privileged rustic-backup-prune
     ;;
   help|-h|--help)
     show_help

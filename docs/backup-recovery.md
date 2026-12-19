@@ -2,7 +2,7 @@
 
 ## Status
 
-The Rustic backup module defaults to **disabled**, and is enabled in the current `irkalla` host configuration. Its daily timer remains disabled. It uses Rustic with the rclone Filen backend and targets the remote path `Backups/irkalla`. The current account has a 10 GB quota, so source sizes and available quota must be monitored.
+The `services.rusticBackup.enable` option defaults to **disabled**, but the storage module imports the backup submodule and enables it for the current `irkalla` configuration. Its daily timer remains disabled. It uses Rustic with the rclone Filen backend and targets the remote path `Backups/irkalla`. The current account has a 10 GB quota, so source sizes and available quota must be monitored.
 
 The configuration currently includes:
 
@@ -55,11 +55,7 @@ This reproduces only rclone configuration generation. It does not establish a Ru
 
 ## Enablement
 
-After adding the four SOPS values, enable the module in the host configuration:
-
-```nix
-services.rusticBackup.enable = true;
-```
+The current storage composition imports `modules/nixos/storage/backup/`, whose `default.nix` enables the backup module. No separate host-level enablement line is required. To disable the backup module, remove that import from the storage composition.
 
 Leave `services.rusticBackup.timer.enable` disabled during initial setup and restore testing. The module installs `rustic`, `rclone`, and `filen-cli`, declares the SOPS secrets, and provides these manual services:
 
@@ -81,13 +77,14 @@ The host installs a small `backup` command so routine operations do not require 
 | `backup now` | Runs a full backup now and shows its result. |
 | `backup status` | Shows whether the last backup succeeded and whether automatic backups are enabled. Error details are shown only when the last run failed. |
 | `backup restore` | Lists snapshots, asks which snapshot to restore, and restores it to a separate protected directory. |
+| `backup prune` | Previews the retention policy and asks for confirmation before removing old snapshots and pruning the repository. |
 | `backup help` | Shows the available commands. |
 
 Run these as your normal user; the command asks for administrator privileges when needed. The backup command uses the existing SOPS-managed credentials and Rustic configuration. It does not expose credentials in command arguments.
 
 A restore is deliberately non-destructive. It asks for confirmation and writes to `/var/lib/rustic-restores/<snapshot-id>`. It refuses to use a destination that already exists. It never writes directly into BookOrbit's live directories, changes either PostgreSQL database, or imports SQL dumps. Inspect restored content first. The SQL dump snapshots and BookOrbit file snapshots are separate snapshot sets, so restore each required snapshot separately. Import database dumps only into a clean, compatible PostgreSQL cluster; the dumps contain destructive `DROP` statements.
 
-The command does not enable scheduled backups. The timer remains a separate decision until retention and quota policy are configured and reviewed.
+The command does not enable scheduled backups. Retention and pruning are manual: `backup prune` always previews the proposed removals and requires confirmation. The daily timer remains disabled.
 
 ## Initial setup and proof of restore
 
@@ -205,19 +202,31 @@ sudo cat /var/lib/rustic-backup-validation/35873a80/workspace/backup-staging/rus
 
 Both imports completed, creating schemas, loading data, and building indexes. Read-only per-public-table `COUNT(*)` comparisons between the live databases and validation databases matched for the reported tables; Miniflux's 14 public tables matched. No discrepancy was reported. The application file restore and SQL restore were tested separately; application-level startup against the validation databases was not part of this validation.
 
-The existing validation containers and named volumes were retained. Do not delete or recreate them as part of routine validation. The configured backup timer remains disabled, and no pruning or automatic retention was added. The user has since completed a successful restore test on an empty NixOS machine. This confirms that backup data could be retrieved and restored in that test; it does not by itself establish a full application-level rebuild.
+The existing validation containers and named volumes were retained. Do not delete or recreate them as part of routine validation. The configured backup timer remains disabled. A manual retention policy is now configured; it is not run automatically. The user has since completed a successful restore test on an empty NixOS machine. This confirms that backup data could be retrieved and restored in that test; it does not by itself establish a full application-level rebuild.
 
 ## Scheduling and retention
 
-The daily timer is intentionally disabled. No pruning or retention policy is configured yet. With only 10 GB available, retention must be chosen from measured repository growth rather than guessed. First measure the initial backup size and observe subsequent snapshots. Then configure a conservative retention policy and a prune/check schedule.
+The daily timer is intentionally disabled. Retention is configured in `modules/nixos/storage/backup/retention.toml` and is applied only when you run `backup prune`:
 
-Do not enable the timer until:
+| Snapshot interval | Retained points |
+|---|---:|
+| Daily | 7 |
+| Weekly | 4 |
+| Monthly | 3 |
+
+Rustic applies the policy independently to snapshot groups, grouped here by host, label, and paths. This keeps the BookOrbit file snapshots and PostgreSQL dump snapshots on separate retention schedules. The keep rules overlap: a snapshot that qualifies as daily may also qualify as weekly or monthly, so the final number of retained snapshots is not necessarily 14 per group.
+
+`backup prune` first runs Rustic's `forget --dry-run` and displays the snapshots that would be removed. It does not change the repository until you explicitly confirm. After confirmation it runs `forget --prune`, which removes snapshots outside the policy and reclaims data no longer referenced by retained snapshots. Pruning can take time and may require downloading and re-uploading partially used repository packs.
+
+Backup, restore, and prune operations share an exclusive lock. If another Rustic operation is running, the command exits without starting; wait for it to finish and retry.
+
+The retention policy is manual and the daily backup timer remains disabled. Do not enable the timer until:
 
 1. the small test snapshot has been restored successfully;
 2. the full backup has completed;
 3. the repository has passed an integrity check;
 4. the actual storage consumption and remaining quota are known;
-5. the retention and pruning behavior has been reviewed.
+5. a manual `backup prune` preview has been reviewed and the result is understood.
 
 ## Recovery notes
 

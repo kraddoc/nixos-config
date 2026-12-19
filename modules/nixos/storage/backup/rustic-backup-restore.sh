@@ -10,6 +10,12 @@ if [[ ! -t 0 ]]; then
   exit 1
 fi
 
+exec 9>/run/lock/rustic-backup.lock
+if ! flock -n 9; then
+  echo "Another Rustic operation is already running; wait for it to finish." >&2
+  exit 1
+fi
+
 secrets_dir="/run/secrets"
 for secret in \
   "$secrets_dir/rustic-filen-email" \
