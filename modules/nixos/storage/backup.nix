@@ -63,7 +63,8 @@ let
         ;;
       restore-test)
         restore_dir="$(mktemp -d /var/tmp/rustic-restore.XXXXXX)"
-        ${pkgs.rustic}/bin/rustic -P test restore latest:nix/store/m0m9s80jjrsay95zbvkq4x0dmzilhw4h-etc-hostname "$restore_dir/hostname"
+        ${pkgs.rustic}/bin/rustic -P test restore latest:/etc/hostname "$restore_dir/hostname"
+        cmp /etc/hostname "$restore_dir/hostname"
         cmp /etc/hostname "$restore_dir/hostname"
         echo "Rustic test snapshot restored and verified."
         ;;
