@@ -11,7 +11,7 @@ The configuration currently includes:
 - BookOrbit PostgreSQL logical dump
 - Miniflux PostgreSQL logical dump
 
-Live PostgreSQL data directories are deliberately excluded. The database dumps are created with `pg_dumpall` from inside each running database container, then included in the Rustic snapshot. The database dump files are held temporarily under `/var/lib/rustic-backup/staging` and removed after the backup command exits.
+Live PostgreSQL data directories are deliberately excluded. The database dumps are created with `pg_dumpall` from inside each running database container, then included in the Rustic snapshot. The database dump files are held temporarily under `/workspace/backup-staging/rustic` and removed after the backup command exits.
 
 The NixOS configuration itself remains in GitHub. The SOPS-encrypted secrets file is also tracked there. The SOPS recovery identity has its separate off-host copy in Filen; this backup repository is not a substitute for that recovery copy.
 
@@ -38,10 +38,12 @@ After adding the four SOPS values, enable the module in the host configuration:
 services.rusticBackup.enable = true;
 ```
 
-Leave `services.rusticBackup.timer.enable` disabled during initial setup and restore testing. The module installs `rustic`, `rclone`, and `filen-cli`, declares the SOPS secrets, and provides three manual services:
+Leave `services.rusticBackup.timer.enable` disabled during initial setup and restore testing. The module installs `rustic`, `rclone`, and `filen-cli`, declares the SOPS secrets, and provides these manual services:
 
 - `rustic-backup-init.service`: initialize the remote repository; run once.
 - `rustic-backup-test.service`: upload a tiny snapshot containing `/etc/hostname`.
+- `rustic-backup-restore-test.service`: restore that test snapshot and compare it with the original file.
+- `rustic-backup-check.service`: check repository integrity.
 - `rustic-backup.service`: create database dumps and back up the configured application data.
 
 All services require successful SOPS secret installation. The full backup also requires the `/workspace` mount and both PostgreSQL container units.
@@ -54,9 +56,19 @@ First inspect the data sizes on the host:
 sudo du -sh \
   /workspace/services/bookorbit/books \
   /workspace/services/bookorbit/data/app
+
+sudo podman exec --user postgres bookorbit-db \
+  psql -U bookorbit -d postgres -Atc \
+  "SELECT pg_size_pretty(pg_database_size('bookorbit'));"
+
+sudo podman exec --user postgres miniflux-db \
+  psql -U miniflux -d postgres -Atc \
+  "SELECT pg_size_pretty(pg_database_size('miniflux'));"
+
+df -h /workspace
 ```
 
-Also inspect available Filen quota. Keep meaningful headroom; do not plan to consume all 10 GB. If the measured source data plus expected database dumps do not fit, narrow the included sources before proceeding.
+The database sizes are estimates; `pg_dumpall` output can differ. Also inspect available Filen quota. Keep meaningful headroom; do not plan to consume all 10 GB. If the measured source data plus expected database dumps do not fit, narrow the included sources before proceeding.
 
 After adding the SOPS values and enabling the module, rebuild and activate the host configuration. Then initialize the repository:
 
