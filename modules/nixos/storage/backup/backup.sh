@@ -2,48 +2,125 @@
 set -euo pipefail
 
 run_privileged() {
-  if [[ "$EUID" -eq 0 ]]; then
-    "$@"
+  if [[ "$EUID" -eq 0 ]]; then "$@"; else sudo "$@"; fi
+}
+
+format_timestamp() {
+  date --date="@$(( $1 / 1000000 ))" '+%a, %d %b %Y at %H:%M:%S'
+}
+
+format_duration() {
+  local total=$1
+  if (( total >= 3600 )); then
+    printf '%dh %dm' "$((total / 3600))" "$(((total % 3600) / 60))"
+  elif (( total >= 60 )); then
+    printf '%dm %ds' "$((total / 60))" "$((total % 60))"
   else
-    sudo "$@"
+    printf '%ds' "$total"
   fi
 }
 
-service_value() {
-  run_privileged systemctl show rustic-backup.service --property="$1" --value --no-pager
-}
-
 show_status() {
-  local result started finished exit_status
+  local history started_us finished_us result duration i first_index last_index
+  local -a runs=()
 
   echo "BACKUP STATUS"
   echo "============="
 
-  result="$(service_value Result)"
-  started="$(service_value ExecMainStartTimestamp)"
-  finished="$(service_value ExecMainExitTimestamp)"
-  exit_status="$(service_value ExecMainStatus)"
+  # Completed oneshot units may be unloaded by systemd, clearing ExecMain*
+  # properties. The journal is the persistent record of each run.
+  history="$(
+    run_privileged journalctl -u rustic-backup.service -o json --no-pager |
+      jq -sr '
+        [
+          .[]
+          | {timestamp: (.__REALTIME_TIMESTAMP | tonumber), message: (.MESSAGE // "")}
+          | if (.message | startswith("Starting Back up NixOS service data to Filen with Rustic")) then
+              . + {kind: "start"}
+            elif (.message | startswith("Finished Back up NixOS service data to Filen with Rustic")) then
+              . + {kind: "success"}
+            elif (
+              (.message | startswith("Failed to start Back up NixOS service data to Filen with Rustic"))
+              or (.message | startswith("rustic-backup.service: Failed with result"))
+            ) then
+              . + {kind: "failure"}
+            else empty end
+        ] as $events
+        | [
+            $events[] | select(.kind == "start") as $start
+            | ([$events[] | select(.timestamp > $start.timestamp and (.kind == "success" or .kind == "failure"))] | first) as $finish
+            | [
+                ($start.timestamp | tostring),
+                (if $finish == null then "" else ($finish.timestamp | tostring) end),
+                (if $finish == null then "INCOMPLETE" else ($finish.kind | ascii_upcase) end)
+              ] | @tsv
+          ]
+        | .[]
+      '
+  )"
 
-  if [[ -z "$started" ]]; then
-    echo "Last backup: No backup run has been recorded yet."
+  if [[ -z "$history" ]]; then
+    echo "No backup runs found in the system journal."
   else
-    echo "Last backup: $started"
-    if [[ "$result" == "success" && "$exit_status" == "0" ]]; then
-      echo "Result:      SUCCESS — backup finished without errors."
-    else
-      echo "Result:      FAILED — the backup did not finish successfully."
-      [[ -n "$finished" ]] && echo "Finished:    $finished"
-      echo
-      echo "Recent error details:"
-      run_privileged journalctl -u rustic-backup.service -n 15 -o cat --no-pager || true
-    fi
+    mapfile -t runs <<< "$history"
+    echo "Recent backups (newest first):"
+
+    first_index=$(printf '%s\n' "${runs[@]}" | wc -l)
+    first_index=$((first_index - 1))
+    last_index=$((first_index > 4 ? first_index - 4 : 0))
+
+    for ((i = first_index; i >= last_index; i--)); do
+      IFS=$'\t' read -r started_us finished_us result <<< "${runs[$i]}"
+      printf '  %s  ' "$(format_timestamp "$started_us")"
+
+      case "$result" in
+        SUCCESS)
+          duration=$(((finished_us - started_us) / 1000000))
+          printf 'Successful (%s)\n' "$(format_duration "$duration")"
+          ;;
+        FAILURE) printf 'FAILED\n' ;;
+        INCOMPLETE)
+          if run_privileged systemctl is-active --quiet rustic-backup.service 2>/dev/null; then
+            printf 'Running\n'
+          else
+            printf 'Did not complete\n'
+          fi
+          ;;
+      esac
+    done
+
+    IFS=$'\t' read -r started_us finished_us result <<< "${runs[$first_index]}"
+    echo
+    printf 'Last run: %s\n' "$(format_timestamp "$started_us")"
+    case "$result" in
+      SUCCESS)
+        duration=$(((finished_us - started_us) / 1000000))
+        printf 'Result:   Successful — completed in %s.\n' "$(format_duration "$duration")"
+        ;;
+      FAILURE)
+        echo "Result:   FAILED — inspect the recent service log below."
+        echo
+        echo "Recent error details:"
+        run_privileged journalctl -u rustic-backup.service -n 20 -o cat --no-pager || true
+        ;;
+      INCOMPLETE)
+        if run_privileged systemctl is-active --quiet rustic-backup.service 2>/dev/null; then
+          echo "Result:   Running."
+        else
+          echo "Result:   Did not complete; the run may have been interrupted."
+          echo
+          echo "Recent service log:"
+          run_privileged journalctl -u rustic-backup.service -n 20 -o cat --no-pager || true
+        fi
+        ;;
+    esac
   fi
 
   echo
   if run_privileged systemctl is-active --quiet rustic-backup.timer 2>/dev/null; then
-    echo "Automatic backups: ENABLED (daily, around 03:30)"
+    echo "Automatic backups: Enabled (daily, around 03:30)"
   else
-    echo "Automatic backups: DISABLED"
+    echo "Automatic backups: Disabled"
   fi
 }
 
@@ -65,25 +142,15 @@ command="${1:-help}"
 case "$command" in
   now)
     run_privileged systemctl start rustic-backup.service
-    echo "Backup finished."
+    echo "Backup command completed."
     echo
     show_status
     ;;
-  status)
-    show_status
-    ;;
-  restore)
-    run_privileged rustic-backup-restore
-    ;;
-  prune)
-    run_privileged rustic-backup-prune
-    ;;
-  delete-all)
-    run_privileged rustic-backup-delete-all
-    ;;
-  help|-h|--help)
-    show_help
-    ;;
+  status) show_status ;;
+  restore) run_privileged rustic-backup-restore ;;
+  prune) run_privileged rustic-backup-prune ;;
+  delete-all) run_privileged rustic-backup-delete-all ;;
+  help|-h|--help) show_help ;;
   *)
     echo "Unknown command: $command" >&2
     show_help >&2
