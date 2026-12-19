@@ -101,5 +101,8 @@ esac
 
 echo
 echo "Applying retention policy and pruning repository..."
-rustic -P backup -P retention forget --prune
+if ! rustic -P backup -P retention forget --prune >"$runtime_dir/prune.log" 2>&1; then
+  cat "$runtime_dir/prune.log" >&2
+  exit 1
+fi
 echo "Retention and pruning completed."
