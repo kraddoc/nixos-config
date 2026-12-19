@@ -48,6 +48,16 @@ let
       test)
         ${pkgs.rustic}/bin/rustic -P test backup
         ;;
+      restore-test)
+        restore_dir="$(mktemp -d /var/tmp/rustic-restore.XXXXXX)"
+        trap 'rm -rf "$restore_dir"' EXIT
+        ${pkgs.rustic}/bin/rustic -P test restore latest:/etc/hostname "$restore_dir/hostname"
+        cmp /etc/hostname "$restore_dir/hostname"
+        echo "Rustic test snapshot restored and verified."
+        ;;
+      check)
+        ${pkgs.rustic}/bin/rustic -P backup check
+        ;;
       backup)
         install -d -m 0700 "$staging"
         trap 'rm -f "$staging/bookorbit.sql" "$staging/miniflux.sql"' EXIT
@@ -128,17 +138,39 @@ in
       description = "Initialize the Rustic repository on Filen";
       after = [ "sops-install-secrets.service" ];
       requires = [ "sops-install-secrets.service" ];
+      path = [ pkgs.coreutils ];
       serviceConfig = commonServiceConfig // {
         ExecStart = "${runner} init";
       };
     };
 
     systemd.services.rustic-backup-test = {
-      description = "Test Rustic backup and restore path using /etc/hostname";
+      description = "Test Rustic upload using /etc/hostname";
       after = [ "sops-install-secrets.service" ];
       requires = [ "sops-install-secrets.service" ];
+      path = [ pkgs.coreutils ];
       serviceConfig = commonServiceConfig // {
         ExecStart = "${runner} test";
+      };
+    };
+
+    systemd.services.rustic-backup-restore-test = {
+      description = "Restore and verify the Rustic connectivity test snapshot";
+      after = [ "sops-install-secrets.service" ];
+      requires = [ "sops-install-secrets.service" ];
+      path = [ pkgs.coreutils ];
+      serviceConfig = commonServiceConfig // {
+        ExecStart = "${runner} restore-test";
+      };
+    };
+
+    systemd.services.rustic-backup-check = {
+      description = "Check Rustic backup repository integrity";
+      after = [ "sops-install-secrets.service" ];
+      requires = [ "sops-install-secrets.service" ];
+      path = [ pkgs.coreutils ];
+      serviceConfig = commonServiceConfig // {
+        ExecStart = "${runner} check";
       };
     };
 
@@ -154,6 +186,7 @@ in
         "podman-bookorbit-db.service"
         "podman-miniflux-db.service"
       ];
+      path = [ pkgs.coreutils ];
       unitConfig = {
         RequiresMountsFor = "/workspace";
         ConditionPathIsMountPoint = "/workspace";
