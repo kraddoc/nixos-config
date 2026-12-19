@@ -2,7 +2,7 @@
 
 ## Status
 
-The Rustic backup module is implemented but **disabled by default**. It uses Rustic with the rclone Filen backend and targets the remote path `Backups/irkalla`. The current account has a 10 GB quota, so source sizes and available quota must be checked before the first full backup.
+The Rustic backup module defaults to **disabled**, and is enabled in the current `irkalla` host configuration. Its daily timer remains disabled. It uses Rustic with the rclone Filen backend and targets the remote path `Backups/irkalla`. The current account has a 10 GB quota, so source sizes and available quota must be monitored.
 
 The configuration currently includes:
 
@@ -71,6 +71,23 @@ Leave `services.rusticBackup.timer.enable` disabled during initial setup and res
 - `rustic-backup.service`: create database dumps and back up the configured application data.
 
 All services require successful SOPS secret installation. The full backup also requires the `/workspace` mount and both PostgreSQL container units.
+
+## Everyday use
+
+The host installs a small `backup` command so routine operations do not require remembering systemd unit names or Rustic options:
+
+| Command | What it does |
+|---|---|
+| `backup now` | Runs a full backup now and shows its result. |
+| `backup status` | Shows the last backup result, whether the schedule is active, and recent log output. |
+| `backup restore` | Lists snapshots, asks which snapshot to restore, and restores it to a separate protected directory. |
+| `backup help` | Shows the available commands. |
+
+Run these as your normal user; the command asks for administrator privileges when needed. The backup command uses the existing SOPS-managed credentials and Rustic configuration. It does not expose credentials in command arguments.
+
+A restore is deliberately non-destructive. It asks for confirmation and writes to `/var/lib/rustic-restores/<snapshot-id>`. It refuses to use a destination that already exists. It never writes directly into BookOrbit's live directories, changes either PostgreSQL database, or imports SQL dumps. Inspect restored content first. The SQL dump snapshots and BookOrbit file snapshots are separate snapshot sets, so restore each required snapshot separately. Import database dumps only into a clean, compatible PostgreSQL cluster; the dumps contain destructive `DROP` statements.
+
+The command does not enable scheduled backups. The timer remains a separate decision until retention and quota policy are configured and reviewed.
 
 ## Initial setup and proof of restore
 
@@ -188,7 +205,7 @@ sudo cat /var/lib/rustic-backup-validation/35873a80/workspace/backup-staging/rus
 
 Both imports completed, creating schemas, loading data, and building indexes. Read-only per-public-table `COUNT(*)` comparisons between the live databases and validation databases matched for the reported tables; Miniflux's 14 public tables matched. No discrepancy was reported. The application file restore and SQL restore were tested separately; application-level startup against the validation databases was not part of this validation.
 
-The existing validation containers and named volumes were retained. Do not delete or recreate them as part of routine validation. The configured backup timer remains disabled, and no pruning or automatic retention was added.
+The existing validation containers and named volumes were retained. Do not delete or recreate them as part of routine validation. The configured backup timer remains disabled, and no pruning or automatic retention was added. The user has since completed a successful restore test on an empty NixOS machine. This confirms that backup data could be retrieved and restored in that test; it does not by itself establish a full application-level rebuild.
 
 ## Scheduling and retention
 
@@ -246,13 +263,11 @@ The repository, NixOS installer, and Bitwarden access are independent starting p
 
 - Bitwarden recovery/login and retrieval of the two relevant entries from a clean machine.
 - Filen login and retrieval of the age identity after that Bitwarden recovery.
-- Clean-machine rclone authentication using the recovered Filen credentials and API key.
-- Rustic repository listing and arbitrary snapshot restore from the replacement environment.
 - NixOS installation, flake input retrieval, storage adaptation, SOPS provisioning, and service activation on replacement hardware.
 - Importing the dumps into fresh PostgreSQL 16 and 18 clusters in that environment.
 - Combined application startup and functional verification with restored databases and BookOrbit files.
 
-Previously tested: both configured SOPS identities and the Filen-stored age identity decrypted the tracked payload; on 2026-12-19 the SQL snapshot and BookOrbit file snapshot were restored separately on `irkalla`; SQL imports and row-count comparisons were performed in isolated validation containers. These tests do not establish full disaster recovery.
+Previously tested: both configured SOPS identities and the Filen-stored age identity decrypted the tracked payload; on 2026-12-19 the SQL snapshot and BookOrbit file snapshot were restored separately on `irkalla`; SQL imports and row-count comparisons were performed in isolated validation containers. The user subsequently restored backup data successfully on an empty NixOS machine. A complete application-level disaster-recovery exercise, including clean PostgreSQL deployment and both applications running against the recovered data, remains unverified.
 
 The repository password is required to decrypt Rustic backups. Preserve it independently of the host and Filen account, ideally in the same secure recovery process used for the SOPS recovery identity. Losing the Rustic repository password makes the backup contents unrecoverable.
 
