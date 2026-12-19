@@ -157,6 +157,7 @@ in
       (writeShellScriptBin "backup" (builtins.readFile ./backup.sh))
       (writeShellScriptBin "rustic-backup-restore" (builtins.readFile ./rustic-backup-restore.sh))
       (writeShellScriptBin "rustic-backup-prune" (builtins.readFile ./rustic-backup-prune.sh))
+      (writeShellScriptBin "rustic-backup-delete-all" (builtins.readFile ./rustic-backup-delete-all.sh))
     ];
 
     sops.secrets = {
