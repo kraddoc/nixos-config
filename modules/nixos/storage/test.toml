@@ -1,0 +1,6 @@
+[repository]
+repository = "rclone:filen:Backups/irkalla"
+
+[[backup.snapshots]]
+name = "connectivity-test"
+sources = ["/etc/hostname"]
