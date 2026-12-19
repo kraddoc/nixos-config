@@ -76,7 +76,22 @@ Check its logs:
 sudo journalctl -u rustic-backup-init.service -u rustic-backup-test.service
 ```
 
-The test snapshot contains only `/etc/hostname`. Restore it to a temporary directory using the same profile and credentials through a temporary systemd service or an equivalent root-only invocation, then compare the restored hostname with `/etc/hostname`. Do not treat successful initialization or upload alone as a completed test.
+The test snapshot contains only `/etc/hostname`. Restore and compare it with the original file:
+
+```sh
+sudo systemctl start rustic-backup-restore-test.service
+sudo journalctl -u rustic-backup-restore-test.service
+```
+
+The service restores the file into a temporary directory, compares it with the live hostname file, and removes the temporary directory. Do not treat successful initialization or upload alone as a completed test.
+
+Run the repository integrity check after the test:
+
+```sh
+sudo systemctl start rustic-backup-check.service
+sudo journalctl -u rustic-backup-check.service
+```
+
 
 Only after the test snapshot has been restored successfully, and source sizes fit the quota, run the full backup:
 
