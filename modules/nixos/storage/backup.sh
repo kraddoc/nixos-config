@@ -9,23 +9,42 @@ run_privileged() {
   fi
 }
 
+service_value() {
+  run_privileged systemctl show rustic-backup.service --property="$1" --value --no-pager
+}
+
 show_status() {
-  echo "Backup status"
-  echo "-------------"
-  run_privileged systemctl show rustic-backup.service \
-    --property=Result \
-    --property=ExecMainStartTimestamp \
-    --property=ExecMainExitTimestamp \
-    --property=ExecMainStatus \
-    --no-pager
-  if run_privileged systemctl is-active --quiet rustic-backup.timer; then
-    echo "Schedule: active"
+  local result started finished exit_status
+
+  echo "BACKUP STATUS"
+  echo "============="
+
+  result="$(service_value Result)"
+  started="$(service_value ExecMainStartTimestamp)"
+  finished="$(service_value ExecMainExitTimestamp)"
+  exit_status="$(service_value ExecMainStatus)"
+
+  if [[ -z "$started" ]]; then
+    echo "Last backup: No backup run has been recorded yet."
   else
-    echo "Schedule: not active"
+    echo "Last backup: $started"
+    if [[ "$result" == "success" && "$exit_status" == "0" ]]; then
+      echo "Result:      SUCCESS — backup finished without errors."
+    else
+      echo "Result:      FAILED — the backup did not finish successfully."
+      [[ -n "$finished" ]] && echo "Finished:    $finished"
+      echo
+      echo "Recent error details:"
+      run_privileged journalctl -u rustic-backup.service -n 15 -o cat --no-pager || true
+    fi
   fi
+
   echo
-  echo "Recent backup log:"
-  run_privileged journalctl -u rustic-backup.service -n 8 --no-pager
+  if run_privileged systemctl is-active --quiet rustic-backup.timer 2>/dev/null; then
+    echo "Automatic backups: ENABLED (daily, around 03:30)"
+  else
+    echo "Automatic backups: DISABLED"
+  fi
 }
 
 show_help() {
@@ -34,7 +53,7 @@ Usage: backup <command>
 
 Commands:
   now       Run a backup now and show its result
-  status    Show the last backup result and recent log
+  status    Show a simple summary of backup status
   restore   Interactively restore a snapshot into a safe, separate directory
   help      Show this help
 HELP
@@ -44,7 +63,8 @@ command="${1:-help}"
 case "$command" in
   now)
     run_privileged systemctl start rustic-backup.service
-    echo "Backup completed."
+    echo "Backup finished."
+    echo
     show_status
     ;;
   status)
