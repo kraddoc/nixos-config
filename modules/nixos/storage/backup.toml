@@ -13,4 +13,4 @@ sources = [
 
 [[backup.snapshots]]
 name = "postgresql-dumps"
-sources = ["/var/lib/rustic-backup/staging"]
+sources = ["/workspace/backup-staging/rustic"]
