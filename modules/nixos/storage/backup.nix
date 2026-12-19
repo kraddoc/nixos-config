@@ -29,11 +29,11 @@ let
 
     install -d -m 0700 "$runtime"
     {
-      printf '[filen]\\n'
-      printf 'type = filen\\n'
-      printf 'email = %s\\n' "$filen_email"
-      printf 'password = %s\\n' "$(''${pkgs.rclone}/bin/rclone obscure "$filen_password")"
-      printf 'api_key = %s\\n' "$(''${pkgs.rclone}/bin/rclone obscure "$filen_api_key")"
+      printf '[filen]\n'
+      printf 'type = filen\n'
+      printf 'email = %s\n' "$filen_email"
+      printf 'password = %s\n' "$(${pkgs.rclone}/bin/rclone obscure "$filen_password")"
+      printf 'api_key = %s\n' "$(${pkgs.rclone}/bin/rclone obscure "$filen_api_key")"
     } > "$runtime/rclone.conf"
     chmod 0600 "$runtime/rclone.conf"
 
@@ -43,22 +43,22 @@ let
 
     case "$mode" in
       init)
-        ''${pkgs.rustic}/bin/rustic -P backup init
+        ${pkgs.rustic}/bin/rustic -P backup init
         ;;
       backup)
         install -d -m 0700 "$staging"
         trap 'rm -f "$staging/bookorbit.sql" "$staging/miniflux.sql"' EXIT
 
         umask 077
-        ''${pkgs.podman}/bin/podman exec --user postgres bookorbit-db \
+        ${pkgs.podman}/bin/podman exec --user postgres bookorbit-db \
           pg_dumpall --clean --if-exists --username=bookorbit \
           > "$staging/bookorbit.sql"
 
-        ''${pkgs.podman}/bin/podman exec --user postgres miniflux-db \
+        ${pkgs.podman}/bin/podman exec --user postgres miniflux-db \
           pg_dumpall --clean --if-exists --username=miniflux \
           > "$staging/miniflux.sql"
 
-        ''${pkgs.rustic}/bin/rustic -P backup backup
+        ${pkgs.rustic}/bin/rustic -P backup backup
         ;;
       *)
         echo "Unknown operation: $mode" >&2
