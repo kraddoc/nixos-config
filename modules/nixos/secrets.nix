@@ -71,6 +71,13 @@ lib.mkMerge [
         mode = "0400";
         restartUnits = [ "podman-miniflux.service" ];
       };
+      "miniflux-config-api-key" = {
+        key = "miniflux_config_api_key";
+        uid = 0;
+        gid = 0;
+        mode = "0400";
+        restartUnits = [ "miniflux-configure.service" ];
+      };
     };
   })
 ]

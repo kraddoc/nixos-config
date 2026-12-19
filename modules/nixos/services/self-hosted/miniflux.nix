@@ -1,5 +1,18 @@
-_:
+{ pkgs, ... }:
 
+let
+  modernfluxCss = pkgs.runCommand "miniflux-modernflux-system-mocha-mauve" {
+    nativeBuildInputs = [ pkgs.dart-sass ];
+  } ''
+    mkdir -p "$out"
+    sass --no-source-map --style=compressed \
+      ${./miniflux/modernflux/src/base.scss} "$out/base.css"
+    sass --no-source-map --style=compressed \
+      --load-path=${./miniflux/modernflux/src} \
+      ${./miniflux/modernflux/src/system-mocha-mauve.scss} "$out/theme.css"
+    cat "$out/base.css" "$out/theme.css" > "$out/modernflux.css"
+  '';
+in
 {
   # Dedicated system user/group for the Miniflux PostgreSQL data directory.
   users.users.miniflux-db = {
@@ -68,5 +81,33 @@ _:
   systemd.services."podman-miniflux-db" = {
     after = [ "sops-install-secrets.service" ];
     requires = [ "sops-install-secrets.service" ];
+  };
+
+  systemd.services.miniflux-configure = {
+    description = "Apply declarative Miniflux user configuration";
+    wantedBy = [ "multi-user.target" ];
+    after = [ "podman-miniflux.service" ];
+    requires = [ "podman-miniflux.service" ];
+
+    environment = {
+      MINIFLUX_API_URL = "http://127.0.0.1:3003";
+      MINIFLUX_STYLESHEET_FILE = "${modernfluxCss}/modernflux.css";
+      MINIFLUX_CUSTOM_JS_FILE = ./miniflux/custom.js;
+    };
+
+    serviceConfig = {
+      Type = "oneshot";
+      RemainAfterExit = true;
+      TimeoutStartSec = "90s";
+      LoadCredential = "api-key:/run/secrets/miniflux-config-api-key";
+      ExecStart = "${pkgs.python3}/bin/python3 ${./miniflux/configure.py}";
+      User = "root";
+      Group = "root";
+      UMask = "0077";
+      NoNewPrivileges = true;
+      PrivateTmp = true;
+      ProtectSystem = "strict";
+      ProtectHome = true;
+    };
   };
 }
