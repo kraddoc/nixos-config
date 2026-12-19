@@ -21,7 +21,7 @@ let
 
     cleanup() {
       rm -rf "$runtime"
-      if [[ -d "$staging" ]]; then
+      if [[ "$mode" == "backup" && -d "$staging" ]]; then
         rm -f "$staging/bookorbit.sql" "$staging/miniflux.sql"
       fi
       if [[ -n "$restore_dir" ]]; then
