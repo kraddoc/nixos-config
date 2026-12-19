@@ -126,6 +126,8 @@ let
     esac
   '';
 
+  pruneScript = pkgs.writeShellScriptBin "rustic-backup-prune" (builtins.readFile ./rustic-backup-prune.sh);
+
   commonServiceConfig = {
     Type = "oneshot";
     User = "root";
@@ -143,7 +145,7 @@ in
     timer.enable = lib.mkOption {
       type = lib.types.bool;
       default = false;
-      description = "Enable the daily backup timer after a successful restore test.";
+      description = "Enable daily backups and weekly retention pruning after a successful restore test.";
     };
   };
 
@@ -156,7 +158,7 @@ in
       util-linux
       (writeShellScriptBin "backup" (builtins.readFile ./backup.sh))
       (writeShellScriptBin "rustic-backup-restore" (builtins.readFile ./rustic-backup-restore.sh))
-      (writeShellScriptBin "rustic-backup-prune" (builtins.readFile ./rustic-backup-prune.sh))
+      pruneScript
       (writeShellScriptBin "rustic-backup-delete-all" (builtins.readFile ./rustic-backup-delete-all.sh))
     ];
 
@@ -279,6 +281,17 @@ in
       };
     };
 
+    systemd.services.rustic-backup-prune = {
+      description = "Apply Rustic backup retention and prune the Filen repository";
+      after = [ "sops-install-secrets.service" ];
+      requires = [ "sops-install-secrets.service" ];
+      path = [ pkgs.coreutils pkgs.jq pkgs.rclone pkgs.rustic pkgs.util-linux ];
+      serviceConfig = commonServiceConfig // {
+        ExecStart = "${pruneScript}/bin/rustic-backup-prune --scheduled";
+        TimeoutStartSec = "6h";
+      };
+    };
+
     systemd.timers.rustic-backup = lib.mkIf cfg.timer.enable {
       wantedBy = [ "timers.target" ];
       timerConfig = {
@@ -286,6 +299,16 @@ in
         Persistent = true;
         RandomizedDelaySec = "30m";
         Unit = "rustic-backup.service";
+      };
+    };
+
+    systemd.timers.rustic-backup-prune = lib.mkIf cfg.timer.enable {
+      wantedBy = [ "timers.target" ];
+      timerConfig = {
+        OnCalendar = "Sun *-*-* 05:00:00";
+        Persistent = true;
+        RandomizedDelaySec = "30m";
+        Unit = "rustic-backup-prune.service";
       };
     };
   };
