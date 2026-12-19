@@ -13,9 +13,9 @@ let
   runner = pkgs.writeShellScript "rustic-backup-runner" ''
     set -euo pipefail
 
-    mode="''${1:?Expected 'init' or 'backup'}"
+    mode="''${1:?Expected init, test, restore-test, check, or backup}"
     credentials="''${CREDENTIALS_DIRECTORY:?systemd credentials are unavailable}"
-    runtime="/run/rustic-backup-$mode-$"
+    runtime="/run/rustic-backup-$mode-$BASHPID"
     staging="/workspace/backup-staging/rustic"
     restore_dir=""
 
