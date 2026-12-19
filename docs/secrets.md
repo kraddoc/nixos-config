@@ -41,6 +41,8 @@ The encrypted file currently contains the existing service keys below. The new `
 - `miniflux_admin_password`
 - `miniflux_database_url`
 - `miniflux_config_api_key` — dedicated API key for declarative Miniflux presentation settings.
+- `rustic_filen_email`, `rustic_filen_password`, and `rustic_filen_api_key` — Filen credentials used by the optional Rustic backup module.
+- `rustic_repository_password` — independent password encrypting the Rustic backup repository.
 
 The BookOrbit PostgreSQL password is declared twice so it can be mounted with the appropriate ownership for the application and database containers. This is one encrypted value, not two separate credentials.
 
