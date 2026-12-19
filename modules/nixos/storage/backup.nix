@@ -29,13 +29,17 @@ let
 
     install -d -m 0700 "$runtime"
     {
-      printf '[filen]\n'
-      printf 'type = filen\n'
-      printf 'email = %s\n' "$filen_email"
-      printf 'password = %s\n' "$(''${pkgs.rclone}/bin/rclone obscure "$filen_password")"
-      printf 'api_key = %s\n' "$(''${pkgs.rclone}/bin/rclone obscure "$filen_api_key")"
+      printf '[filen]\\n'
+      printf 'type = filen\\n'
+      printf 'email = %s\\n' "$filen_email"
+      printf 'password = %s\\n' "$(''${pkgs.rclone}/bin/rclone obscure "$filen_password")"
+      printf 'api_key = %s\\n' "$(''${pkgs.rclone}/bin/rclone obscure "$filen_api_key")"
     } > "$runtime/rclone.conf"
     chmod 0600 "$runtime/rclone.conf"
+
+    export RCLONE_CONFIG="$runtime/rclone.conf"
+    export RUSTIC_PASSWORD_FILE="$credentials/rustic-password"
+    export RUSTIC_CACHE_DIR="/var/cache/rustic"
 
     case "$mode" in
       init)
@@ -84,77 +88,73 @@ in
     timer.enable = lib.mkOption {
       type = lib.types.bool;
       default = false;
-      description = "Enable the daily Rustic backup timer after the first restore test.";
+      description = "Enable the daily backup timer after a successful restore test.";
     };
   };
 
-  config = lib.mkMerge [
-    {
-      environment.systemPackages = with pkgs; [
-        filen-cli
-        rclone
-        rustic
+  config = lib.mkIf cfg.enable {
+    environment.systemPackages = with pkgs; [
+      filen-cli
+      rclone
+      rustic
+    ];
+
+    sops.secrets = {
+      rustic-filen-email = {
+        key = "rustic_filen_email";
+        mode = "0400";
+      };
+      rustic-filen-password = {
+        key = "rustic_filen_password";
+        mode = "0400";
+      };
+      rustic-filen-api-key = {
+        key = "rustic_filen_api_key";
+        mode = "0400";
+      };
+      rustic-repository-password = {
+        key = "rustic_repository_password";
+        mode = "0400";
+      };
+    };
+
+    environment.etc."rustic/backup.toml".source = ./backup.toml;
+
+    systemd.services.rustic-backup-init = {
+      description = "Initialize the Rustic repository on Filen";
+      serviceConfig = commonServiceConfig // {
+        ExecStart = "${runner} init";
+      };
+    };
+
+    systemd.services.rustic-backup = {
+      description = "Back up NixOS service data to Filen with Rustic";
+      after = [
+        "podman-bookorbit-db.service"
+        "podman-miniflux-db.service"
       ];
-    }
-
-    (lib.mkIf cfg.enable {
-      sops.secrets = {
-        rustic-filen-email = {
-          key = "rustic_filen_email";
-          mode = "0400";
-        };
-        rustic-filen-password = {
-          key = "rustic_filen_password";
-          mode = "0400";
-        };
-        rustic-filen-api-key = {
-          key = "rustic_filen_api_key";
-          mode = "0400";
-        };
-        rustic-repository-password = {
-          key = "rustic_repository_password";
-          mode = "0400";
-        };
+      requires = [
+        "podman-bookorbit-db.service"
+        "podman-miniflux-db.service"
+      ];
+      unitConfig = {
+        RequiresMountsFor = "/workspace";
+        ConditionPathIsMountPoint = "/workspace";
       };
-
-      environment.etc."rustic/backup.toml".source = ./rustic-backup.toml;
-
-      systemd.services.rustic-backup-init = {
-        description = "Initialize the Rustic repository on Filen";
-        serviceConfig = commonServiceConfig // {
-          ExecStart = "''${runner} init";
-        };
+      serviceConfig = commonServiceConfig // {
+        ExecStart = "${runner} backup";
+        TimeoutStartSec = "6h";
       };
+    };
 
-      systemd.services.rustic-backup = {
-        description = "Back up NixOS service data to Filen with Rustic";
-        after = [
-          "podman-bookorbit-db.service"
-          "podman-miniflux-db.service"
-        ];
-        requires = [
-          "podman-bookorbit-db.service"
-          "podman-miniflux-db.service"
-        ];
-        unitConfig = {
-          RequiresMountsFor = "/workspace";
-          ConditionPathIsMountPoint = "/workspace";
-        };
-        serviceConfig = commonServiceConfig // {
-          ExecStart = "''${runner} backup";
-          TimeoutStartSec = "6h";
-        };
+    systemd.timers.rustic-backup = lib.mkIf cfg.timer.enable {
+      wantedBy = [ "timers.target" ];
+      timerConfig = {
+        OnCalendar = "*-*-* 03:30:00";
+        Persistent = true;
+        RandomizedDelaySec = "30m";
+        Unit = "rustic-backup.service";
       };
-
-      systemd.timers.rustic-backup = lib.mkIf cfg.timer.enable {
-        wantedBy = [ "timers.target" ];
-        timerConfig = {
-          OnCalendar = "*-*-* 03:30:00";
-          Persistent = true;
-          RandomizedDelaySec = "30m";
-          Unit = "rustic-backup.service";
-        };
-      };
-    })
-  ];
+    };
+  };
 }
