@@ -17,9 +17,10 @@ Usage:
 
 Applications are updated independently from databases. Every update and
 rollback creates a Rustic backup before changing a running container.
-Database updates require an explicit confirmation and do not have an
-automatic image rollback because database-format and migration compatibility
-cannot be inferred safely.
+Batch application updates continue after individual failures and report
+partial success; they are not atomic. Database updates require an explicit
+confirmation and do not have an automatic image rollback because
+database-format and migration compatibility cannot be inferred safely.
 
 Commands:
   status                 Show systemd, container, health, and image status
@@ -292,9 +293,12 @@ update_database() {
     return 0
   fi
 
-  rollback_tag="localhost/nixos-services-rollback/${name}:previous"
-  remove_image_tag "$rollback_tag"
+  rollback_tag=$(new_rollback_tag "$name")
+  # Retain the current image before replacing the previous recovery tag.
+  # If tagging fails, the existing rollback image remains untouched.
   podman tag "$old_id" "$rollback_tag"
+  remove_image_tag "localhost/nixos-services-rollback/${name}:previous"
+  podman tag "$old_id" "localhost/nixos-services-rollback/${name}:previous"
 
   dependents=$(jq -r --arg database "$name" '.[] | select(.role == "application") | select((.dependsOn // []) | index($database)) | .unit' "$MANIFEST")
   while IFS= read -r dependent; do
@@ -347,14 +351,19 @@ rollback_application() {
   new_tag=$(new_rollback_tag "$name")
   podman tag "$current_id" "$new_tag"
   superseded_tag=$old_tag
-  write_rollback_state "$name" "$current_id" "$new_tag"
 
-  # Repoint the configured floating tag to the retained image. The OCI unit
-  # uses pull=missing, so restarting it will not silently fetch the newer tag.
+  # Repoint the configured floating tag before changing rollback state. If
+  # the previous image cannot be tagged, restore the current tag and retain
+  # the original rollback state.
   podman untag "$current_id" "$image"
   if ! podman tag "$old_id" "$image"; then
     podman tag "$current_id" "$image" || true
     fail "could not restore the previous image tag; the current image remains available as $new_tag."
+  fi
+  if ! write_rollback_state "$name" "$current_id" "$new_tag"; then
+    podman untag "$old_id" "$image" || true
+    podman tag "$current_id" "$image" || true
+    fail "could not update rollback state; restored the current image tag where possible. Verify '$name' before restarting it."
   fi
   remove_image_tag "$superseded_tag"
 
@@ -397,7 +406,23 @@ case "$command_name" in
       ((${#names[@]} > 0)) || fail "no application containers are configured."
       for name in "${names[@]}"; do ensure_running_before_update "$name"; done
       backup_before_change
-      for name in "${names[@]}"; do update_application "$name" || exit 1; done
+      succeeded=()
+      failed=()
+      for name in "${names[@]}"; do
+        if update_application "$name"; then
+          succeeded+=("$name")
+        else
+          failed+=("$name")
+          echo "Continuing with remaining application updates." >&2
+        fi
+      done
+      printf '\nApplication update summary:\n'
+      printf '  Updated: %s\n' "${succeeded[*]:-(none)}"
+      printf '  Failed:  %s\n' "${failed[*]:-(none)}"
+      if (("${#failed[@]}" > 0)); then
+        echo "Batch completed with failures; successful updates were not rolled back." >&2
+        exit 1
+      fi
     else
       [[ "$#" -eq 1 ]] || { usage >&2; exit 2; }
       name=$1
