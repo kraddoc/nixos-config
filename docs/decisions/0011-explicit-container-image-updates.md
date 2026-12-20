@@ -17,8 +17,8 @@ The system already has a Rustic backup service that produces pre-change backups 
 - Set all five OCI containers to `pull = "missing"`. A normal restart or NixOS activation reuses the locally available image. A first start still pulls an image if it is absent.
 - Provide a root-capable `services` CLI whose service manifest is generated from the evaluated `virtualisation.oci-containers.containers` configuration. Do not maintain a second independent list of image references or systemd unit names.
 - Provide read-only `status` and active `check` commands, explicit application updates, batch application updates, and application image rollback.
-- Create a Rustic backup before every update or rollback. Abort before changing a container if the backup fails.
-- Keep database updates separate from application updates. They require the explicit `--database` selector and an interactive confirmation, stop dependent applications during the database restart, and start those applications only after database readiness returns.
+- Create a Rustic backup before every update or rollback. Verify a new systemd journal completion record before changing a container; abort if the backup fails or a successful completion cannot be confirmed.
+- Keep database updates separate from application updates. They require the explicit `--database` selector and an interactive confirmation, stop only dependent applications that were active before the update, and restart only those applications after database readiness returns. Intentionally stopped dependents remain stopped.
 - Retain the previous application image locally and expose a guarded rollback command. Keep only the most recent rollback image per application.
 - Do not automate database image rollback. Restoring an older database image cannot reverse on-disk format changes; database recovery must use the pre-change backup and an explicit restore procedure.
 - Keep `nxupd` dedicated to flake/NixOS update-and-switch operations. The `services` CLI does not update flake inputs or activate NixOS.
