@@ -159,11 +159,12 @@ confirm_exact() {
 }
 
 backup_before_change() {
-  local started_at backup_log
-  started_at=$(date --iso-8601=seconds)
+  local cursor backup_log
+  cursor=$(journalctl -u rustic-backup.service -n 0 --show-cursor --no-pager | sed -n 's/^-- cursor: //p')
+  [[ -n "$cursor" ]] || fail "could not establish a Rustic journal cursor; no container was changed."
   echo "Creating a pre-change Rustic backup..."
   systemctl start rustic-backup.service || fail "the pre-change backup failed; no container was changed."
-  backup_log=$(journalctl -u rustic-backup.service --since "$started_at" -o cat --no-pager)
+  backup_log=$(journalctl -u rustic-backup.service --after-cursor="$cursor" -o cat --no-pager)
   grep -Fq "Finished Back up NixOS service data to Filen with Rustic" <<< "$backup_log" ||
     fail "systemd did not record a completed Rustic backup; no container was changed."
   echo "Pre-change backup completed."
