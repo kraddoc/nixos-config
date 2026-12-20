@@ -242,6 +242,9 @@ update_application() {
     superseded_tag=$(sed -n '2p' "$old_tag_file")
   fi
   write_rollback_state "$name" "$old_id" "$tag"
+  if [[ -n "$superseded_tag" && "$superseded_tag" != "$tag" ]]; then
+    remove_image_tag "$superseded_tag"
+  fi
 
   echo "Updating $name: ${old_id:0:12} -> ${new_id:0:12}"
   if ! systemctl restart "$unit"; then
@@ -255,9 +258,6 @@ update_application() {
     return 1
   fi
 
-  if [[ -n "$superseded_tag" && "$superseded_tag" != "$tag" ]]; then
-    remove_image_tag "$superseded_tag"
-  fi
   echo "Updated $name successfully. Previous image is available for rollback."
 }
 
@@ -332,6 +332,7 @@ rollback_application() {
     podman tag "$current_id" "$image" || true
     fail "could not restore the previous image tag; the current image remains available as $new_tag."
   fi
+  remove_image_tag "$superseded_tag"
 
   echo "Rolling back $name: ${current_id:0:12} -> ${old_id:0:12}"
   if ! systemctl restart "$unit"; then
@@ -342,7 +343,6 @@ rollback_application() {
     echo "Rolled-back container is not healthy. Current image retained as $new_tag" >&2
     return 1
   fi
-  remove_image_tag "$superseded_tag"
   echo "Rolled back $name successfully. The displaced image is retained for a subsequent rollback."
 }
 
