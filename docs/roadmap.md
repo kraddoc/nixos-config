@@ -180,7 +180,7 @@ Implemented on the feature branch:
 - [x] Add CI assertions against the evaluated systemd unit text for health notification, startup timeouts, and persistent mount dependencies.
 - [x] Record the readiness and dependency policy in [ADR-0010](decisions/0010-container-readiness-and-storage-dependencies.md).
 
-Not yet verified or implemented:
+Evidence and remaining checks:
 
 - [x] Confirm PR CI passes formatting, static analysis, generated-unit assertions, evaluation, and the system toplevel build after the mount-lifecycle refinement (run [50654363813](https://github.com/kraddoc/nixos-config/actions/runs/50654363813), 2026-12-20).
 - [x] Confirm post-merge CI after PR #11: run [50657256912](https://github.com/kraddoc/nixos-config/actions/runs/50657256912) completed successfully.
