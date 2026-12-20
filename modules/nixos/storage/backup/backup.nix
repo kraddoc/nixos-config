@@ -92,7 +92,7 @@ let
         ;;
       status)
         snapshot_json="$("${pkgs.rustic}/bin/rustic" -P backup snapshots --all --json)"
-        summary="$(printf '%s\\n' "$snapshot_json" | "${pkgs.jq}/bin/jq" -cs '
+        summary="$(printf '%s\n' "$snapshot_json" | "${pkgs.jq}/bin/jq" -cs '
           [
             .[]
             | if type == "array" then .[]
@@ -108,7 +108,7 @@ let
               latest_time: (($items | last // {}).time // ($items | last // {}).timestamp // "unknown")
             }
         ')"
-        printf 'SNAPSHOT_SUMMARY %s\\n' "$summary"
+        printf 'SNAPSHOT_SUMMARY %s\n' "$summary"
         ;;
       check)
         ${pkgs.rustic}/bin/rustic -P backup check

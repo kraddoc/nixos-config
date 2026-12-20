@@ -13,7 +13,7 @@ HELP
 
 section() {
   printf '\n%s\n' "$1"
-  printf '%s\n' "$(printf '%*s' "\${#1}" '' | tr ' ' '-')"
+  printf '%s\n' "$(printf '%*s' "${#1}" '' | tr ' ' '-')"
 }
 
 show_failed_units() {
@@ -31,7 +31,7 @@ show_storage() {
   for path in / /workspace; do
     if mountpoint -q -- "$path"; then
       details="$(findmnt --noheadings --output SOURCE,FSTYPE --target "$path" 2>/dev/null || true)"
-      printf '%-12s %s\n' "$path" "\${details:-mounted; source unavailable}"
+      printf '%-12s %s\n' "$path" "${details:-mounted; source unavailable}"
       df -hP -- "$path" | tail -n 1
     else
       printf '%-12s NOT MOUNTED\n' "$path"
@@ -39,7 +39,7 @@ show_storage() {
   done
 }
 
-command_name="\${1:-status}"
+command_name="${1:-status}"
 case "$command_name" in
   status)
     [[ "$#" -le 1 ]] || { usage >&2; exit 2; }
