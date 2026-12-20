@@ -166,7 +166,7 @@ Before this phase, the formatter and static-analysis tools were not declared as 
 
 **Status: In progress**
 
-The first implementation slice is on branch `feat/phase-5-service-readiness`. It changes startup readiness and storage/network dependencies for BookOrbit and Miniflux. It has not been merged. A controlled `nixos-rebuild test` activation and runtime verification were completed on Irkalla; no permanent switch or boot activation was performed.
+The first implementation slice was merged in PR [#10 — Improve container readiness and storage dependencies](https://github.com/kraddoc/nixos-config/pull/10), merge commit `0b18fae00b6d5c0fc74742a939681ec428e35082`, and the maintainer confirmed the merged configuration was switched on Irkalla (2026-12-20). A controlled `nixos-rebuild test` activation and runtime verification preceded the merge; the permanent switch is now also confirmed.
 
 ### Current implementation slice
 
@@ -182,7 +182,8 @@ Implemented on the feature branch:
 
 Not yet verified or implemented:
 
-- [x] Confirm CI passes formatting, static analysis, generated-unit assertions, evaluation, and the system toplevel build after the mount-lifecycle refinement (run 50653442235, 2026-12-20).
+- [x] Confirm PR CI passes formatting, static analysis, generated-unit assertions, evaluation, and the system toplevel build after the mount-lifecycle refinement (run [50654363813](https://github.com/kraddoc/nixos-config/actions/runs/50654363813), 2026-12-20).
+- [ ] Confirm post-merge CI on `main` completes successfully (run [50655441171](https://github.com/kraddoc/nixos-config/actions/runs/50655441171); pending at the time of this update).
 - [x] Inspect the generated units on Irkalla: all four use `Type=notify`, `NotifyAccess=all`, and finite start timeouts; the three persistent units contain `BindsTo=workspace.mount`, `RequiresMountsFor=/workspace`, and `ConditionPathIsMountPoint=/workspace`.
 - [x] Verify on Irkalla that all four Podman health checks pass with the currently installed images and all four systemd units reach active/running state. Image IDs and digests remained unchanged during the controlled test.
 - [ ] Test Miniflux's first-time PostgreSQL initialization and application migrations against an isolated disposable data set. The live instance reported migrations current (`137/137`); this does not test a fresh database.
@@ -255,4 +256,4 @@ These items are deliberately not independent phases:
 | 2026-12-20 | The first successful CI run completed all four checks; required-status-check enforcement remained a repository settings task at that point. |
 | 2026-12-20 | PR #8 merged as `f027871d3bcd4641b180881ce971015604c546cd`; post-merge CI run 50635068870 passed all four checks, and `Nix flake checks` was made a required check in the active Default ruleset. Phase 4 marked complete. |
 | 2026-12-20 | ADR-0009 records the automated flake-validation and required-CI-merge-gate decision. |
-| 2026-12-20 | Phase 5 implementation started on `feat/phase-5-service-readiness`: health-based startup readiness for BookOrbit and Miniflux, workspace mount guards, explicit BookOrbit network dependencies, and operational documentation. Controlled runtime verification is complete for the implemented readiness and mount dependencies. Failure injection and the service update/rollback workflow remain outstanding. |
+| 2026-12-20 | Phase 5 readiness slice merged as PR #10 (`0b18fae`); maintainer confirmed permanent switch on Irkalla. Controlled runtime verification had confirmed all four health checks and the mount/network dependencies. Post-merge CI was still running when recorded. Fresh-database testing, failure injection, Redlib probe investigation, and service update/rollback tooling remain outstanding. |
