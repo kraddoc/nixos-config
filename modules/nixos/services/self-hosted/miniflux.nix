@@ -115,8 +115,10 @@ in
   systemd.services."podman-miniflux-db" = {
     after = [ "sops-install-secrets.service" ];
     requires = [ "sops-install-secrets.service" ];
+    after = [ "workspace.mount" ];
     unitConfig = {
       RequiresMountsFor = "/workspace";
+      BindsTo = "workspace.mount";
       ConditionPathIsMountPoint = "/workspace";
     };
     serviceConfig.TimeoutStartSec = lib.mkForce "180s";
