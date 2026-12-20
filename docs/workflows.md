@@ -56,7 +56,7 @@ A successful evaluation is not a successful build; a successful build is not a d
 
 `.github/workflows/ci.yml` runs `nix flake check --print-build-logs` on every pull request, every push to `main`, and manual dispatch. The workflow uses a hosted ubuntu-24.04 runner, read-only repository permissions, and commit-pinned GitHub Actions. It uses the repository's locked flake inputs and their nixpkgs package versions. The only credential is the ephemeral read-only GITHUB_TOKEN used for GitHub fetches; no custom secrets or deployment credentials are configured.
 
-The workflow builds the same four checks as the local canonical command. It does not deploy, switch, or activate the host. Once the first successful run establishes the check name, configure the `Nix flake checks` status as required for merging into `main` in the repository's branch rules.
+The workflow builds the same four checks as the local canonical command. The first successful run passed on pull request #8; the GitHub Actions job is named `Nix flake checks`. It does not deploy, switch, or activate the host. The repository's existing Default ruleset currently prevents branch deletion and non-fast-forward updates but does not require CI. Add `Nix flake checks` as a required status check in Settings → Rules → Rulesets → Default before treating CI as a merge gate.
 
 `nix flake check --no-build` is useful for a quick evaluation, but it is not a substitute for the full CI build.
 

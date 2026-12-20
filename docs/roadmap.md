@@ -143,8 +143,14 @@ Before this phase, the formatter and static-analysis tools were not declared as 
 - [x] Add named formatting, Statix, and Deadnix flake checks (evaluation and build verification pending CI).
 - [x] Add the GitHub Actions workflow and pinned action update configuration.
 - [x] Update local workflow instructions, contributor guidance, and this roadmap.
-- [ ] Run CI on the pull request and resolve any implementation or baseline findings.
+- [x] Run CI on the pull request and resolve implementation and baseline findings; all four checks passed on PR #8 (2026-12-20).
 - [ ] Configure the CI status check as required for merging into main.
+
+### CI evidence
+
+- GitHub Actions run 50632318140 on commit d9bd14657f62dec824fb04b0d85a9cd95599db8d completed successfully on 2026-12-20.
+- Formatting, Statix, Deadnix, and the Irkalla system toplevel build all passed.
+- The CI job is named `Nix flake checks`; it is not yet required by the repository's Default ruleset.
 
 ### Completion criteria
 
@@ -223,3 +229,4 @@ These items are deliberately not independent phases:
 | 2026-12-20 | Initial persistent roadmap created from the system-update handoff and reconciled with the repository documentation and current default-branch state. |
 | 2026-12-20 | Phase 4 implementation started: named flake checks, GitHub Actions validation, pinned action updates, and aligned local documentation added on a feature branch. |
 | 2026-12-20 | Reviewed the initial Statix baseline; disabled only the repeated_keys style rule for intentional dotted NixOS option paths. |
+| 2026-12-20 | The first successful CI run completed all four checks; required-status-check enforcement remains a repository settings task. |
