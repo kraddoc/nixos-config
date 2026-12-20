@@ -8,7 +8,7 @@
     {
       checks = {
         formatting = pkgs.runCommand "nix-formatting-check" {
-          nativeBuildInputs = [ pkgs.nixfmt-tree ];
+          nativeBuildInputs = [ pkgs.nixfmt-tree pkgs.nixfmt ];
           inherit src;
         } ''
           export HOME="$TMPDIR"
