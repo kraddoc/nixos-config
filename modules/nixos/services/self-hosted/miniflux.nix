@@ -54,7 +54,7 @@ in
         "127.0.0.1:3003:8080"
         "${config.my.network.containerIngress.hostIPv4}:3003:8080"
       ];
-      pull = "newer";
+      pull = "missing";
       podman.sdnotify = "healthy";
       dependsOn = [ "miniflux-db" ];
       volumes = [
@@ -80,6 +80,7 @@ in
 
     containers.miniflux-db = {
       image = "docker.io/postgres:18";
+      pull = "missing";
       podman.sdnotify = "healthy";
       volumes = [
         "/workspace/services/miniflux/db:/var/lib/postgresql"
