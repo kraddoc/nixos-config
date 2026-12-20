@@ -8,7 +8,10 @@
     containers.bookorbit = {
       image = "ghcr.io/bookorbit/bookorbit:latest";
       autoStart = true;
-      ports = [ "3004:3000" ];
+      ports = [
+        "127.0.0.1:3004:3000"
+        "192.168.0.100:3004:3000"
+      ];
       pull = "newer";
       volumes = [
         "/workspace/services/bookorbit/books:/books"
@@ -71,9 +74,6 @@
     # };
   };
 
-  # Create the required host directories with the correct ownership.
-  # Postgres data directory is owned by UID/GID 999 (the "postgres" user
-  # inside the official Postgres image), not 1000.
   systemd.tmpfiles.rules = [
     "d /workspace/services                          0755 root root - -"
     "d /workspace/services/bookorbit                0755 root root - -"
@@ -83,18 +83,16 @@
     "d /workspace/services/bookorbit/data/postgres  0775 999 999 - -"
   ];
 
-  # Containers require the runtime secret installation unit, so they cannot
-  # start before SOPS has materialized their mounted credential files.
   systemd.services."podman-bookorbit" = {
     after = [ "sops-install-secrets.service" ];
     requires = [ "sops-install-secrets.service" ];
   };
+
   systemd.services."podman-bookorbit-db" = {
     after = [ "sops-install-secrets.service" ];
     requires = [ "sops-install-secrets.service" ];
   };
 
-  # Create the Podman network only after the Podman socket is ready.
   systemd.services.create-bookorbit-network = {
     description = "Create Podman network for BookOrbit";
     wantedBy = [ "multi-user.target" ];
