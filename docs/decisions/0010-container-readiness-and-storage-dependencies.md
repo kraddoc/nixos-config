@@ -49,4 +49,4 @@ BookOrbit and Miniflux depend on PostgreSQL. BookOrbit also uses a dedicated Pod
 - **Confirmed:** the BookOrbit health controller includes a database check, and its image Dockerfile uses the `/api/v1/health` route.
 - **Confirmed:** Miniflux documents `/usr/bin/miniflux -healthcheck auto` as its container health-check command.
 - **Confirmed:** the Rustic backup unit already uses `RequiresMountsFor=/workspace` and `ConditionPathIsMountPoint=/workspace`; the persistent container units follow the same systemd mount-guard pattern.
-- **Pending:** validation against the actual running container images and runtime failure scenarios on Irkalla.
+- **Confirmed on Irkalla:** validation against the currently installed container images; all four health checks passed during the controlled test activation. Failure-injection scenarios remain pending.
