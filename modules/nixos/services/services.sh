@@ -1,6 +1,6 @@
 set -euo pipefail
 
-MANIFEST=/etc/services/manifest.json
+MANIFEST=/etc/nixos-services/manifest.json
 STATE_DIR=/var/lib/services-cli/rollback
 LOCK_FILE=/run/lock/services-cli.lock
 
