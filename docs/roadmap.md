@@ -89,7 +89,7 @@ Recorded implementation and verification:
 See [System operations — Ports and network exposure](operations.md#ports-and-network-exposure) and [ADR-0008](decisions/0008-trusted-lan-service-ingress.md).
 
 **Merged:** PR [#6 — Restrict self-hosted services to trusted LAN clients](https://github.com/kraddoc/nixos-config/pull/6)  
-**Merge commit:** `974204393d11ff68312a937dc38555c06722fa5e)  
+**Merge commit:** `974204393d11ff68312a937dc38555c06722fa5e`  
 **Activated and runtime-tested:** maintainer confirmed the merged configuration was switched and expected behavior was observed.
 
 Implemented:
