@@ -113,9 +113,11 @@ in
   };
 
   systemd.services."podman-miniflux-db" = {
-    after = [ "sops-install-secrets.service" ];
+    after = [
+      "sops-install-secrets.service"
+      "workspace.mount"
+    ];
     requires = [ "sops-install-secrets.service" ];
-    after = [ "workspace.mount" ];
     unitConfig = {
       RequiresMountsFor = "/workspace";
       BindsTo = "workspace.mount";
