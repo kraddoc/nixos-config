@@ -91,11 +91,11 @@ For diagnosis on Irkalla:
 ```sh
 systemctl status podman-bookorbit.service podman-bookorbit-db.service
 systemctl status podman-miniflux.service podman-miniflux-db.service
-podman inspect --format '{{.State.Health.Status}}' bookorbit bookorbit-db miniflux miniflux-db
-podman healthcheck run bookorbit
-podman healthcheck run bookorbit-db
-podman healthcheck run miniflux
-podman healthcheck run miniflux-db
+sudo podman inspect --format '{{.State.Health.Status}}' bookorbit bookorbit-db miniflux miniflux-db
+sudo podman healthcheck run bookorbit
+sudo podman healthcheck run bookorbit-db
+sudo podman healthcheck run miniflux
+sudo podman healthcheck run miniflux-db
 journalctl -b -u podman-bookorbit.service -u podman-bookorbit-db.service
 journalctl -b -u podman-miniflux.service -u podman-miniflux-db.service
 ```
