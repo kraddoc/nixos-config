@@ -47,9 +47,18 @@ BookOrbit and Miniflux, together with their PostgreSQL containers, use Podman he
 
 The PostgreSQL probes use TCP loopback so they do not mistake the temporary local-only server used during image initialization for the final database listener. The BookOrbit and Miniflux systemd start timeouts are 300 seconds; their database units use 180 seconds.
 
+If the BookOrbit Podman network is manually removed, the oneshot unit may still be marked active because it uses `RemainAfterExit=true`. A plain `systemctl start` will then not rerun its creation script. Recreate it by restarting the oneshot, then restart the database and application containers in dependency order:
+
+```sh
+sudo systemctl restart create-bookorbit-network.service
+sudo systemctl restart podman-bookorbit-db.service
+sudo systemctl restart podman-bookorbit.service
+```
+
+
 The BookOrbit application and database units explicitly require the `create-bookorbit-network.service` oneshot. This makes the custom Podman network a required dependency, not merely an ordering preference. The application still declares its database dependency through `dependsOn`, so its systemd unit starts after the database unit has reported healthy.
 
-Persistent container units are guarded by the separate `/workspace` filesystem. BookOrbit, BookOrbit PostgreSQL, and Miniflux PostgreSQL require the mount and have a mount-point condition. If the filesystem is unavailable, these units must not start against the empty mount-point directory on the root filesystem. Miniflux's application unit is ordered behind its database unit and has no persistent host bind mount of its own.
+Persistent container units are guarded by the separate `/workspace` filesystem. BookOrbit, BookOrbit PostgreSQL, and Miniflux PostgreSQL require the mount, are ordered after `workspace.mount`, bind to that mount unit with `BindsTo=`, and have a mount-point condition. If the mount unit becomes inactive, systemd stops the bound container unit; if the filesystem is absent at startup, the unit must not start against the empty mount-point directory on the root filesystem. `BindsTo=` does not detect every possible storage failure: a filesystem that hangs while its mount unit remains active may leave the unit active. Miniflux's application unit is ordered behind its database unit and has no persistent host bind mount of its own.
 
 Health-based readiness is not the same as continuous recovery. These checks report an unhealthy container, but no Podman `--health-on-failure` action is configured. The existing systemd `Restart=on-failure` behavior still handles a process that exits unsuccessfully; an application that remains running but becomes unhealthy requires diagnosis rather than an automatic kill/restart. This avoids turning a database outage into a restart loop for dependent applications.
 
