@@ -104,6 +104,7 @@
     after = [
       "sops-install-secrets.service"
       "create-bookorbit-network.service"
+      "workspace.mount"
     ];
     requires = [
       "sops-install-secrets.service"
@@ -111,6 +112,7 @@
     ];
     unitConfig = {
       RequiresMountsFor = "/workspace";
+      BindsTo = "workspace.mount";
       ConditionPathIsMountPoint = "/workspace";
     };
     serviceConfig.TimeoutStartSec = lib.mkForce "300s";
@@ -120,6 +122,7 @@
     after = [
       "sops-install-secrets.service"
       "create-bookorbit-network.service"
+      "workspace.mount"
     ];
     requires = [
       "sops-install-secrets.service"
@@ -127,6 +130,7 @@
     ];
     unitConfig = {
       RequiresMountsFor = "/workspace";
+      BindsTo = "workspace.mount";
       ConditionPathIsMountPoint = "/workspace";
     };
     serviceConfig.TimeoutStartSec = lib.mkForce "180s";
