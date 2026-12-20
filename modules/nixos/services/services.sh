@@ -293,7 +293,7 @@ update_database() {
           systemctl start "$previously_stopped" || true
         done
         systemctl start "$dependent" || true
-        fail "could not stop dependent '$dependent'; restored the previous database image tag and did not restart the database."
+        fail "could not stop dependent '$dependent'; attempted to restore the previous database image tag. Verify it before restarting the database."
       fi
       active_dependents+=("$dependent")
     fi
