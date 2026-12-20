@@ -67,7 +67,7 @@ Run the following as your normal user. The `backup` command requests administrat
 | Command | Behavior |
 |---|---|
 | `backup now` | Run a full backup immediately, then show backup history and timer state. |
-| `backup status` | Show the last five backup attempts, the latest result, and whether both timers are active. |
+| `backup status` | Show recent backup attempts, backup freshness, timer state and last/next triggers, latest prune and integrity-check results, and a live read-only repository/snapshot summary. |
 | `backup restore` | List snapshots, select one, and restore it to `/var/lib/rustic-restores/<snapshot-id>`. |
 | `backup prune` | Preview the retention plan, list snapshots that would be removed, and ask for confirmation before applying it. |
 | `backup delete-all` | Destructively remove every snapshot and prune unreferenced repository data after an exact confirmation phrase. |
@@ -88,14 +88,15 @@ All services require SOPS secret installation. The full backup also requires the
 
 ## Automatic schedule
 
-Both timers are enabled on `irkalla`:
+The backup and prune timers were already enabled on `irkalla`. A weekly repository integrity-check timer is configured alongside them:
 
 | Operation | Calendar | Random delay |
 |---|---|---|
 | Backup | Daily at 03:30 | Up to 30 minutes |
 | Retention and prune | Sunday at 05:00 | Up to 30 minutes |
+| Repository integrity check | Saturday at 06:00 | Up to 30 minutes |
 
-Both timers are persistent, so a missed calendar event can be triggered after the host becomes active again. `backup status` reports whether each timer is active.
+All three timers are persistent, so a missed calendar event can be triggered after the host becomes active again. `backup status` reports each timer's state, last trigger, and next scheduled trigger.
 
 Pruning runs separately from the daily backup. This avoids making every backup wait for remote repository maintenance. The scheduled prune service uses the same exclusive lock as other Rustic operations and applies the policy automatically after generating and logging its dry-run plan. The manual `backup prune` command remains interactive and requires confirmation.
 
@@ -156,11 +157,11 @@ Backup, restore, prune, and delete-all operations share an exclusive lock. If an
 
 ## Validation history and known limits
 
-The host has successfully run backups, interactive restore, manual pruning, and the guarded delete-all operation. The restore selector has been used to restore both the BookOrbit file snapshot and the PostgreSQL dump snapshot to isolated locations. The SQL dumps were imported into separate validation PostgreSQL containers; read-only per-table row-count comparisons matched for the reported tables. The file restore and SQL restore were validated separately, not as a full application cutover.
+The host has successfully run backups, interactive restore, manual pruning, and the guarded delete-all operation. Repository integrity checks have also completed successfully; they are now scheduled weekly on Saturday. The restore selector has been used to restore both the BookOrbit file snapshot and the PostgreSQL dump snapshot to isolated locations. The SQL dumps were imported into separate validation PostgreSQL containers; read-only per-table row-count comparisons matched for the reported tables. The file restore and SQL restore were validated separately, not as a full application cutover.
 
 A subsequent recovery exercise on an empty NixOS machine successfully retrieved and restored backup data. This provides evidence that the recovery path works beyond the original host. It does not establish a complete, automated rebuild of all services or prove application-level startup against the recovered databases.
 
-The configured backup and weekly prune timers have been enabled on `irkalla` and confirmed working by the maintainer. A repository integrity check should still be run periodically, and Filen quota must be monitored as data grows.
+The configured backup and weekly prune timers have been enabled on `irkalla` and confirmed working by the maintainer. Filen quota must still be monitored as data grows.
 
 ## Clean-machine recovery outline
 

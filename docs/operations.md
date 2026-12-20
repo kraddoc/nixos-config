@@ -190,3 +190,25 @@ The Rustic-to-Filen backup module is enabled through `modules/nixos/storage/back
 The configured retention policy keeps 7 daily, 4 weekly, and 3 monthly snapshots per host/label/path group. Scheduled pruning is separate from the daily backup because remote pruning can require downloading and re-uploading partially used repository packs. The manual `backup prune` command previews the plan and requires confirmation; the scheduled service applies the same policy automatically.
 
 The host provides `backup now`, `backup status`, `backup restore`, `backup prune`, and the guarded `backup delete-all` command. Restores go to an isolated directory and do not modify live services or import SQL dumps. See [backup and recovery](backup-recovery.md) for credential dependencies, recovery procedure, and validation limits. The Filen quota is 10 GB and must be monitored.
+
+
+## Unified operational status
+
+The `system` command provides a read-only overview without replacing the
+specialized service and backup commands:
+
+```sh
+system status
+```
+
+It reports failed systemd units, mount and capacity information for `/` and
+`/workspace`, the generated container manifest through `services status`,
+backup and repository state through `backup status`, and current journal
+usage. Use `services` and `backup` for their respective lifecycle and
+recovery operations.
+
+The status command does not activate configuration, restart services, or
+change data. Its backup subsection performs a read-only Rustic snapshot
+listing against Filen to verify repository access and summarize the latest
+snapshots. If another Rustic operation is active, it reports that the
+repository query was skipped rather than competing for the repository lock.
