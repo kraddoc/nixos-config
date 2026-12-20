@@ -285,8 +285,17 @@ update_database() {
   while IFS= read -r dependent; do
     [[ -n "$dependent" ]] || continue
     if systemctl is-active --quiet "$dependent"; then
+      if ! systemctl stop "$dependent"; then
+        podman untag "$new_id" "$image" || true
+        podman tag "$old_id" "$image" || true
+        remove_image_tag "$rollback_tag"
+        for previously_stopped in "${active_dependents[@]}"; do
+          systemctl start "$previously_stopped" || true
+        done
+        systemctl start "$dependent" || true
+        fail "could not stop dependent '$dependent'; restored the previous database image tag and did not restart the database."
+      fi
       active_dependents+=("$dependent")
-      systemctl stop "$dependent"
     fi
   done <<< "$dependents"
 
