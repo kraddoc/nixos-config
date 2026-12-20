@@ -19,7 +19,6 @@ let
   '';
 in
 {
-  # Dedicated system user/group for the Miniflux PostgreSQL data directory.
   users.users.miniflux-db = {
     isSystemUser = true;
     uid = 999;
@@ -33,7 +32,6 @@ in
 
   virtualisation.podman = {
     enable = true;
-    # Enable DNS name resolution for containers on the default network
     defaultNetwork.settings.dns_enabled = true;
   };
 
@@ -42,7 +40,10 @@ in
 
     containers.miniflux = {
       image = "docker.io/miniflux/miniflux:latest";
-      ports = [ "3003:8080" ];
+      ports = [
+        "127.0.0.1:3003:8080"
+        "192.168.0.100:3003:8080"
+      ];
       pull = "newer";
       dependsOn = [ "miniflux-db" ];
       volumes = [
