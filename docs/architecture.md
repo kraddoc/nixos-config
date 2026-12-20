@@ -46,7 +46,8 @@ flake.nix
 │       │   ├── network/default.nix
 │       │   │   ├── zapret.nix ── zapret-module.nix
 │       │   │   ├── networking.nix
-│       │   │   └── amnezia.nix
+│       │   │   ├── amnezia.nix
+│       │   │   └── container-ingress.nix
 │       │   ├── gaming/default.nix ── steam.nix
 │       │   ├── storage/default.nix
 │       │   │   ├── workspace.nix
