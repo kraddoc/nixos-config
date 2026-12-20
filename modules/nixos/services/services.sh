@@ -338,7 +338,7 @@ update_database() {
   done
 
   if (("${#failed_dependents[@]}" > 0)); then
-    printf 'Database image updated and healthy, but these dependent applications failed to restart: %s\\n' "${failed_dependents[*]}" >&2
+    printf 'Database image updated and healthy, but these dependent applications failed to restart: %s\n' "${failed_dependents[*]}" >&2
     echo "They remain stopped or failed. Inspect their systemd journals and start them manually after resolving the cause." >&2
     return 1
   fi
