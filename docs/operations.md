@@ -22,17 +22,42 @@ The active self-hosted modules use NixOS OCI containers with Podman. BookOrbit a
 
 | Service | Image policy | Host mapping | Persistent host data | Dependency/network |
 |---|---|---:|---|---|
-| BookOrbit | `ghcr.io/bookorbit/bookorbit:latest`, pull newer | `127.0.0.1:3004:3000`, `192.168.0.100:3004:3000` | `/workspace/services/bookorbit/books`, `data/app` | PostgreSQL-compatible pgvector database on a dedicated `bookorbit` Podman network. A systemd oneshot creates the network, and both BookOrbit container units explicitly require it. |
-| BookOrbit database | `docker.io/pgvector/pgvector:pg16`, pull newer | No host port declared | `/workspace/services/bookorbit/data/postgres` | Used by BookOrbit on the dedicated network. |
-| Miniflux | `docker.io/miniflux/miniflux:latest`, pull newer | `127.0.0.1:3003:8080`, `192.168.0.100:3003:8080` | None declared for the app container | Depends on PostgreSQL container through the default Podman network; Podman DNS is enabled. |
-| Miniflux database | `docker.io/postgres:18` | No host port declared | `/workspace/services/miniflux/db` | PostgreSQL data directory; host ownership is configured for the database user. |
-| Redlib | `ghcr.io/nachtalb/redlib:latest`, pull newer | `127.0.0.1:3002:8080`, `192.168.0.100:3002:8080` | No bind mount declared | No separate dependency declared. |
+| BookOrbit | `ghcr.io/bookorbit/bookorbit:latest`, pull missing | `127.0.0.1:3004:3000`, `192.168.0.100:3004:3000` | `/workspace/services/bookorbit/books`, `data/app` | PostgreSQL-compatible pgvector database on a dedicated `bookorbit` Podman network. A systemd oneshot creates the network, and both BookOrbit container units explicitly require it. |
+| BookOrbit database | `docker.io/pgvector/pgvector:pg16`, pull missing | No host port declared | `/workspace/services/bookorbit/data/postgres` | Used by BookOrbit on the dedicated network. |
+| Miniflux | `docker.io/miniflux/miniflux:latest`, pull missing | `127.0.0.1:3003:8080`, `192.168.0.100:3003:8080` | None declared for the app container | Depends on PostgreSQL container through the default Podman network; Podman DNS is enabled. |
+| Miniflux database | `docker.io/postgres:18`, pull missing | No host port declared | `/workspace/services/miniflux/db` | PostgreSQL data directory; host ownership is configured for the database user. |
+| Redlib | `ghcr.io/nachtalb/redlib:latest`, pull missing | `127.0.0.1:3002:8080`, `192.168.0.100:3002:8080` | No bind mount declared | No separate dependency declared. |
 
-The `latest` tags and `pull = "newer"` behavior are intentional maintainer policy. They allow container updates to follow upstream tags as the containers are next pulled/rebuilt; they do not provide immutable image reproducibility. Database tags are also mutable tags, even where they include a major version.
+The application image tags intentionally remain floating `latest`. The pull policy is now `missing` for all five containers: normal systemd restarts and NixOS activations reuse the locally cached image instead of silently checking for a newer upstream image. A first start still pulls an image if it is not present locally. Explicit image acquisition is handled by the `services` CLI below. This preserves the floating-tag policy while making the moment an update is applied an operator decision. Database tags are also mutable tags, even where they include a major version.
 
 BookOrbit receives its database password, JWT signing secret, and bootstrap token as read-only mounted files. Miniflux reads a complete encrypted database URL and admin password from mounted files; the URL is not assembled by string concatenation. PostgreSQL containers use their supported `POSTGRES_PASSWORD_FILE` interface. That file initializes a new database only; changing it does not change the password of an already-persisted PostgreSQL role. Secret changes request restarts only for affected container units. Application and database processes can still read mounted files or retain values in memory.
 
 Miniflux presentation settings are applied through its REST API by `miniflux-configure.service`. The service waits for the local API, authenticates with a dedicated SOPS-managed API key, discovers the authenticated user's ID, and updates only the theme, custom stylesheet, and custom JavaScript fields. Bootstrap and rotation steps are documented in [the Miniflux configuration README](../modules/nixos/services/self-hosted/miniflux/README.md).
+
+## Service lifecycle and image management
+
+The **services** command manages the five OCI containers declared by the NixOS configuration. Its manifest is generated from **virtualisation.oci-containers.containers**, so image references, systemd unit names, dependencies, and health-check presence are not maintained in a second hand-written service list.
+
+~~~sh
+services status
+services check
+sudo services update miniflux
+sudo services update --all
+sudo services rollback miniflux
+sudo services update --database miniflux-db
+~~~
+
+- **status** reports the systemd unit state, container state, health, and image ID.
+- **check** runs the configured Podman health checks immediately and verifies that the units and containers are running. Redlib has no native health check, so it is reported as running without a probe.
+- **update NAME** updates one application container. **update --all** updates all application containers and deliberately excludes databases. The batch runs applications sequentially after one pre-change backup; if a later service fails, earlier successful updates remain applied.
+- **rollback NAME** restores the previous application image. The CLI keeps one previous image per application under **/var/lib/services-cli/rollback**.
+- **update --database NAME** is a separate, explicit database operation. It requires typing **UPDATE DATABASE NAME**, creates a pre-change backup, stops only currently active dependent applications, updates and health-checks the database, then attempts to restart every application it stopped. If one or more restarts fail, it reports all failed units and returns a failure without skipping the remaining dependents. Dependents that were already stopped remain stopped. The configured names are **bookorbit-db** and **miniflux-db**; for example, the Miniflux prompt is **UPDATE DATABASE miniflux-db**. Application rollback similarly requires typing **ROLLBACK NAME** (for example, **ROLLBACK miniflux**).
+
+Every update and rollback creates a Rustic backup first. If the backup fails, no container is changed. Application updates can run database migrations; an image rollback cannot reverse those migrations. The backup is a recovery point, not a guarantee that an older application version is compatible with a newer schema. Inspect the application and database migration notes before rolling back.
+
+Database image rollback is intentionally not automated. The previous database image is retained under the local tag `localhost/nixos-services-rollback/NAME:previous`, but restoring it does not reverse on-disk format changes. Restoring an application database dump is a separate recovery operation. If a database update fails, dependent applications are left stopped; restore the pre-change backup and verify the database before restarting them. Do not change PostgreSQL major versions as part of routine image updates.
+
+The CLI serializes update/check operations with a lock. It does not change NixOS configuration, update flake inputs, or activate a system generation. **nxupd** remains the NixOS/flake update-and-switch command; **services** handles application containers only.
 
 ## Startup readiness and health checks
 
@@ -71,7 +96,7 @@ Persistent container units are guarded by the separate `/workspace` filesystem. 
 
 Health-based readiness is not the same as continuous recovery. These checks report an unhealthy container, but no Podman `--health-on-failure` action is configured. The existing systemd `Restart=on-failure` behavior still handles a process that exits unsuccessfully; an application that remains running but becomes unhealthy requires diagnosis rather than an automatic kill/restart. This avoids turning a database outage into a restart loop for dependent applications.
 
-Redlib currently retains the default conmon-based systemd readiness signal. No explicit health probe is configured in NixOS because the health-check interface of the exact `ghcr.io/nachtalb/redlib` image has not yet been verified; whether the image itself supplies health-check metadata is also unconfirmed. This remains an explicit Phase 5 follow-up.
+Redlib retains the default conmon-based systemd readiness signal. The exact installed `ghcr.io/nachtalb/redlib` image has no native health check, and its distroless image does not include the utility used by the upstream Redlib probe. No container health check is configured; `services check` can only verify that the unit and container are running. A host-side HTTP check is a possible Phase 6 visibility improvement.
 
 For a post-switch inspection of the generated units and their effective systemd properties:
 

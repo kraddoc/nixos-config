@@ -11,7 +11,7 @@
         "127.0.0.1:3002:8080"
         "${config.my.network.containerIngress.hostIPv4}:3002:8080"
       ];
-      pull = "newer";
+      pull = "missing";
       environment = {
         REDLIB_SFW_ONLY = "off";
         REDLIB_ROBOTS_DISABLE_INDEXING = "on";

@@ -72,6 +72,25 @@ This changes `flake.lock`; inspect and review that change separately. It does no
 
 To update only the SOPS integration input, use `nix flake lock --update-input sops-nix` and review both `flake.nix` and `flake.lock`. This changes the dependency lock; it does not deploy. See [secrets](secrets.md) for encrypted secret editing and recipient management.
 
+## Service image updates
+
+Container image updates are separate from NixOS and flake updates. The **nxupd** alias updates flake inputs and switches the NixOS system; it does not serve as the routine application-image update command.
+
+Use the **services** CLI for container lifecycle operations:
+
+~~~sh
+services status
+services check
+sudo services update miniflux
+sudo services update --all
+sudo services rollback miniflux
+sudo services update --database miniflux-db
+~~~
+
+Application updates and rollbacks create a Rustic backup before restarting a container. **update --all** updates applications only. Database updates require the explicit **--database** selector and an interactive confirmation; database image rollback is not automated. See [System operations — Service lifecycle and image management](operations.md#service-lifecycle-and-image-management) for behavior, limitations, and recovery guidance.
+
+The service CLI does not change the NixOS configuration or activate a system generation. Its image manifest is generated from the evaluated OCI container configuration. Container tags remain **latest**, but their pull policy is **missing** so ordinary restarts reuse the local image; explicit pulls happen through the CLI.
+
 ## Deployment
 
 The Home Manager Zsh aliases are defined in `modules/home-manager/shell/zsh/aliases.nix`:
