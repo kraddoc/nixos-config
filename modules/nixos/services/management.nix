@@ -8,7 +8,8 @@ let
       role = if lib.hasSuffix "-db" name then "database" else "application";
       unit = "podman-${name}.service";
       dependsOn = container.dependsOn or [ ];
-      hasHealthCheck = lib.any (option: lib.hasPrefix "--health-cmd=" option) (container.extraOptions or [ ]);
+      hasHealthCheck =
+        lib.any (option: lib.hasPrefix "--health-cmd=" option) (container.extraOptions or [ ]);
     }
   ) config.virtualisation.oci-containers.containers;
 
