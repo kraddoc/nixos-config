@@ -18,6 +18,7 @@ let
       config.virtualisation.podman.package
       pkgs.coreutils
       pkgs.gnugrep
+      pkgs.gnused
       pkgs.jq
       pkgs.sudo
       pkgs.systemd
