@@ -15,6 +15,7 @@ Before changing configuration, read [README.md](README.md), [architecture](docs/
 - Keep NixOS machine services and system settings separate from Home Manager user programs and settings.
 - Follow existing responsibility-based directories and kebab-case module names. Update the appropriate aggregator when adding a module.
 - Preserve the intentionally configured `latest` container image policy unless the maintainer changes it.
+- Container pull policy is `missing`; use the `services` CLI for explicit image acquisition, updates, and application rollback. Do not restore automatic `newer` pulls or change database update safeguards without an explicit decision.
 
 ## Security
 
