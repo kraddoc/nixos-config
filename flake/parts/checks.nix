@@ -17,6 +17,8 @@
           cp -R "$src"/. "$workdir"/
           chmod -R u+w "$workdir"
           cd "$workdir"
+          echo "Formatted checks.nix:"
+          nixfmt < flake/parts/checks.nix
           treefmt --ci --tree-root "$workdir"
           touch "$out"
         '';
