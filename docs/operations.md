@@ -22,7 +22,7 @@ The active self-hosted modules use NixOS OCI containers with Podman. BookOrbit a
 
 | Service | Image policy | Host mapping | Persistent host data | Dependency/network |
 |---|---|---:|---|---|
-| BookOrbit | `ghcr.io/bookorbit/bookorbit:latest`, pull newer | `127.0.0.1:3004:3000`, `192.168.0.100:3004:3000` | `/workspace/services/bookorbit/books`, `data/app` | PostgreSQL-compatible pgvector database on a dedicated `bookorbit` Podman network. A systemd oneshot creates the network before the container units. |
+| BookOrbit | `ghcr.io/bookorbit/bookorbit:latest`, pull newer | `127.0.0.1:3004:3000`, `192.168.0.100:3004:3000` | `/workspace/services/bookorbit/books`, `data/app` | PostgreSQL-compatible pgvector database on a dedicated `bookorbit` Podman network. A systemd oneshot creates the network, and both BookOrbit container units explicitly require it. |
 | BookOrbit database | `docker.io/pgvector/pgvector:pg16`, pull newer | No host port declared | `/workspace/services/bookorbit/data/postgres` | Used by BookOrbit on the dedicated network. |
 | Miniflux | `docker.io/miniflux/miniflux:latest`, pull newer | `127.0.0.1:3003:8080`, `192.168.0.100:3003:8080` | None declared for the app container | Depends on PostgreSQL container through the default Podman network; Podman DNS is enabled. |
 | Miniflux database | `docker.io/postgres:18` | No host port declared | `/workspace/services/miniflux/db` | PostgreSQL data directory; host ownership is configured for the database user. |
@@ -33,6 +33,74 @@ The `latest` tags and `pull = "newer"` behavior are intentional maintainer polic
 BookOrbit receives its database password, JWT signing secret, and bootstrap token as read-only mounted files. Miniflux reads a complete encrypted database URL and admin password from mounted files; the URL is not assembled by string concatenation. PostgreSQL containers use their supported `POSTGRES_PASSWORD_FILE` interface. That file initializes a new database only; changing it does not change the password of an already-persisted PostgreSQL role. Secret changes request restarts only for affected container units. Application and database processes can still read mounted files or retain values in memory.
 
 Miniflux presentation settings are applied through its REST API by `miniflux-configure.service`. The service waits for the local API, authenticates with a dedicated SOPS-managed API key, discovers the authenticated user's ID, and updates only the theme, custom stylesheet, and custom JavaScript fields. Bootstrap and rotation steps are documented in [the Miniflux configuration README](../modules/nixos/services/self-hosted/miniflux/README.md).
+
+## Startup readiness and health checks
+
+BookOrbit and Miniflux, together with their PostgreSQL containers, use Podman health checks and `podman.sdnotify = "healthy"`. Their generated systemd units are therefore considered started only after the configured health check passes, rather than as soon as the container monitor starts.
+
+| Container | Probe | Interval / timeout | Retries | Startup grace |
+|---|---|---:|---:|---:|
+| BookOrbit | `GET /api/v1/health` on the container's local port; the endpoint includes a database check | 30s / 5s | 3 | 60s |
+| BookOrbit PostgreSQL | `pg_isready -h 127.0.0.1 -U bookorbit -d bookorbit` | 10s / 5s | 10 | 20s |
+| Miniflux | `/usr/bin/miniflux -healthcheck auto` | 10s / 5s | 3 | 30s |
+| Miniflux PostgreSQL | `pg_isready -h 127.0.0.1 -U miniflux -d miniflux` | 10s / 5s | 10 | 30s |
+
+The PostgreSQL probes use TCP loopback so they do not mistake the temporary local-only server used during image initialization for the final database listener. The BookOrbit and Miniflux systemd start timeouts are 300 seconds; their database units use 180 seconds.
+
+If `/workspace` becomes inactive and is later mounted again, first verify the filesystem, then start the persistent services and their dependents:
+
+```sh
+sudo systemctl start podman-bookorbit-db.service
+sudo systemctl start podman-bookorbit.service
+sudo systemctl start podman-miniflux-db.service
+sudo systemctl start podman-miniflux.service
+```
+
+If the BookOrbit Podman network is manually removed, the oneshot unit may still be marked active because it uses `RemainAfterExit=true`. A plain `systemctl start` will then not rerun its creation script. Recreate it by restarting the oneshot, then restart the database and application containers in dependency order:
+
+```sh
+sudo systemctl restart create-bookorbit-network.service
+sudo systemctl restart podman-bookorbit-db.service
+sudo systemctl restart podman-bookorbit.service
+```
+
+
+The BookOrbit application and database units explicitly require the `create-bookorbit-network.service` oneshot. This makes the custom Podman network a required dependency, not merely an ordering preference. The application still declares its database dependency through `dependsOn`, so its systemd unit starts after the database unit has reported healthy.
+
+Persistent container units are guarded by the separate `/workspace` filesystem. BookOrbit, BookOrbit PostgreSQL, and Miniflux PostgreSQL require the mount, are ordered after `workspace.mount`, bind to that mount unit with `BindsTo=`, and have a mount-point condition. If the mount unit becomes inactive, systemd stops the bound container unit; if the filesystem is absent at startup, the unit must not start against the empty mount-point directory on the root filesystem. `BindsTo=` does not detect every possible storage failure: a filesystem that hangs while its mount unit remains active may leave the unit active. When `/workspace` is mounted again after an unexpected deactivation, the bound containers are not automatically restarted; start their units explicitly after confirming the filesystem is healthy. Miniflux's application unit is ordered behind its database unit and has no persistent host bind mount of its own.
+
+Health-based readiness is not the same as continuous recovery. These checks report an unhealthy container, but no Podman `--health-on-failure` action is configured. The existing systemd `Restart=on-failure` behavior still handles a process that exits unsuccessfully; an application that remains running but becomes unhealthy requires diagnosis rather than an automatic kill/restart. This avoids turning a database outage into a restart loop for dependent applications.
+
+Redlib currently retains the default conmon-based systemd readiness signal. No explicit health probe is configured in NixOS because the health-check interface of the exact `ghcr.io/nachtalb/redlib` image has not yet been verified; whether the image itself supplies health-check metadata is also unconfirmed. This remains an explicit Phase 5 follow-up.
+
+For a post-switch inspection of the generated units and their effective systemd properties:
+
+```sh
+systemctl cat podman-bookorbit.service podman-bookorbit-db.service
+systemctl cat podman-miniflux.service podman-miniflux-db.service
+systemctl show podman-bookorbit.service -p Type -p NotifyAccess -p TimeoutStartUSec -p BindsTo -p After
+systemctl show podman-bookorbit-db.service -p Type -p NotifyAccess -p TimeoutStartUSec -p BindsTo -p After
+systemctl show podman-miniflux.service -p Type -p NotifyAccess -p TimeoutStartUSec -p After
+systemctl show podman-miniflux-db.service -p Type -p NotifyAccess -p TimeoutStartUSec -p BindsTo -p After
+```
+
+For the four Podman units, expect `Type=notify`, `NotifyAccess=all`, and the configured finite start timeouts. The persistent units should also show `BindsTo=workspace.mount` and an ordering dependency on `workspace.mount`. Their generated Podman start scripts should pass `--sdnotify=healthy`; CI checks both the generated unit text and start-script configuration.
+
+For diagnosis on Irkalla:
+
+```sh
+systemctl status podman-bookorbit.service podman-bookorbit-db.service
+systemctl status podman-miniflux.service podman-miniflux-db.service
+sudo podman inspect --format '{{.State.Health.Status}}' bookorbit bookorbit-db miniflux miniflux-db
+sudo podman healthcheck run bookorbit
+sudo podman healthcheck run bookorbit-db
+sudo podman healthcheck run miniflux
+sudo podman healthcheck run miniflux-db
+journalctl -b -u podman-bookorbit.service -u podman-bookorbit-db.service
+journalctl -b -u podman-miniflux.service -u podman-miniflux-db.service
+```
+
+A successful systemd start means the startup probe passed; it does not guarantee that the service will remain healthy indefinitely. The health status and service journal should be checked together.
 
 The three web applications bind only to host loopback and the LAN address declared in `hosts/irkalla/default.nix`. Podman's published ports bypass the NixOS input firewall, so their forwarded traffic is additionally filtered in the host's nftables `inet service_ingress` forward hook. The rule runs at priority `-1`, after destination NAT and before Netavark's filter-priority forwarding chain. It checks the original destination port and drops DNATed TCP connections from every source except the trusted client addresses `192.168.0.100` (Irkalla) and `192.168.0.110` (phone). The original-direction match leaves container reply traffic unaffected. The ingress unit must succeed before the three application container units start, and those units wait for `network-online.target` because the LAN address is explicitly bound.
 

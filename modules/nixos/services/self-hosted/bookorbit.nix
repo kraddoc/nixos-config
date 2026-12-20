@@ -1,4 +1,4 @@
-{ config, ... }:
+{ config, lib, ... }:
 {
   virtualisation.podman.enable = true;
 
@@ -13,6 +13,7 @@
         "${config.my.network.containerIngress.hostIPv4}:3004:3000"
       ];
       pull = "newer";
+      podman.sdnotify = "healthy";
       volumes = [
         "/workspace/services/bookorbit/books:/books"
         "/workspace/services/bookorbit/data/app:/data"
@@ -41,6 +42,11 @@
       extraOptions = [
         "--network=bookorbit"
         "--network-alias=bookorbit-app"
+        "--health-cmd=wget -q --spider http://127.0.0.1:3000/api/v1/health || exit 1"
+        "--health-interval=30s"
+        "--health-timeout=5s"
+        "--health-retries=3"
+        "--health-start-period=60s"
       ];
       dependsOn = [ "bookorbit-db" ];
     };
@@ -49,6 +55,7 @@
       image = "docker.io/pgvector/pgvector:pg16";
       pull = "newer";
       autoStart = true;
+      podman.sdnotify = "healthy";
       volumes = [
         "/workspace/services/bookorbit/data/postgres:/var/lib/postgresql/data"
         "/run/secrets/bookorbit-postgres-password-db:/run/secrets/postgres-password:ro"
@@ -62,6 +69,11 @@
       extraOptions = [
         "--network=bookorbit"
         "--network-alias=bookorbit-db"
+        "--health-cmd=pg_isready -h 127.0.0.1 -U bookorbit -d bookorbit"
+        "--health-interval=10s"
+        "--health-timeout=5s"
+        "--health-retries=10"
+        "--health-start-period=20s"
       ];
     };
 
@@ -89,12 +101,39 @@
   # Containers require the runtime secret installation unit, so they cannot
   # start before SOPS has materialized their mounted credential files.
   systemd.services."podman-bookorbit" = {
-    after = [ "sops-install-secrets.service" ];
-    requires = [ "sops-install-secrets.service" ];
+    after = [
+      "sops-install-secrets.service"
+      "create-bookorbit-network.service"
+      "workspace.mount"
+    ];
+    requires = [
+      "sops-install-secrets.service"
+      "create-bookorbit-network.service"
+    ];
+    unitConfig = {
+      RequiresMountsFor = "/workspace";
+      BindsTo = "workspace.mount";
+      ConditionPathIsMountPoint = "/workspace";
+    };
+    serviceConfig.TimeoutStartSec = lib.mkForce "300s";
   };
+
   systemd.services."podman-bookorbit-db" = {
-    after = [ "sops-install-secrets.service" ];
-    requires = [ "sops-install-secrets.service" ];
+    after = [
+      "sops-install-secrets.service"
+      "create-bookorbit-network.service"
+      "workspace.mount"
+    ];
+    requires = [
+      "sops-install-secrets.service"
+      "create-bookorbit-network.service"
+    ];
+    unitConfig = {
+      RequiresMountsFor = "/workspace";
+      BindsTo = "workspace.mount";
+      ConditionPathIsMountPoint = "/workspace";
+    };
+    serviceConfig.TimeoutStartSec = lib.mkForce "180s";
   };
 
   # Create the Podman network only after the Podman socket is ready.
