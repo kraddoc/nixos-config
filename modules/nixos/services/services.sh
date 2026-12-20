@@ -263,6 +263,7 @@ update_application() {
 
 update_database() {
   local name=$1 image unit old_id new_id rollback_tag dependents dependent
+  local -a active_dependents=()
   image=$(service_field "$name" image)
   unit=$(service_field "$name" unit)
   ensure_running_before_update "$name"
@@ -283,7 +284,10 @@ update_database() {
   dependents=$(jq -r --arg database "$name" '.[] | select(.role == "application") | select((.dependsOn // []) | index($database)) | .unit' "$MANIFEST")
   while IFS= read -r dependent; do
     [[ -n "$dependent" ]] || continue
-    systemctl stop "$dependent"
+    if systemctl is-active --quiet "$dependent"; then
+      active_dependents+=("$dependent")
+      systemctl stop "$dependent"
+    fi
   done <<< "$dependents"
 
   echo "Updating database container $name. Its previous image is retained as $rollback_tag."
@@ -298,11 +302,10 @@ update_database() {
     return 1
   fi
 
-  while IFS= read -r dependent; do
-    [[ -n "$dependent" ]] || continue
+  for dependent in "${active_dependents[@]}"; do
     systemctl start "$dependent"
-  done <<< "$dependents"
-  echo "Updated $name. Dependent applications were started after database readiness."
+  done
+  echo "Updated $name. Previously active dependent applications were restarted after database readiness."
   echo "Database image rollback is intentionally not automated; an image change cannot reverse on-disk format changes."
 }
 
