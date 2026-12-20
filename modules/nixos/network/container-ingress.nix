@@ -1,4 +1,9 @@
-{ config, lib, pkgs, ... }:
+{
+  config,
+  lib,
+  pkgs,
+  ...
+}:
 
 let
   cfg = config.my.network.containerIngress;
@@ -51,18 +56,20 @@ in
     ];
 
     systemd.services =
-      lib.genAttrs [
-        "podman-redlib"
-        "podman-miniflux"
-        "podman-bookorbit"
-      ] (_: {
-        requires = [ "service-ingress-firewall.service" ];
-        after = [
-          "service-ingress-firewall.service"
-          "network-online.target"
-        ];
-        wants = [ "network-online.target" ];
-      })
+      lib.genAttrs
+        [
+          "podman-redlib"
+          "podman-miniflux"
+          "podman-bookorbit"
+        ]
+        (_: {
+          requires = [ "service-ingress-firewall.service" ];
+          after = [
+            "service-ingress-firewall.service"
+            "network-online.target"
+          ];
+          wants = [ "network-online.target" ];
+        })
       // {
         service-ingress-firewall = {
           description = "Restrict Podman self-hosted service ingress";
