@@ -12,7 +12,7 @@
         "127.0.0.1:3004:3000"
         "${config.my.network.containerIngress.hostIPv4}:3004:3000"
       ];
-      pull = "newer";
+      pull = "missing";
       podman.sdnotify = "healthy";
       volumes = [
         "/workspace/services/bookorbit/books:/books"
@@ -53,7 +53,7 @@
 
     containers.bookorbit-db = {
       image = "docker.io/pgvector/pgvector:pg16";
-      pull = "newer";
+      pull = "missing";
       autoStart = true;
       podman.sdnotify = "healthy";
       volumes = [
