@@ -160,7 +160,7 @@ confirm_exact() {
 
 backup_before_change() {
   local cursor backup_log
-  cursor=$(journalctl -u rustic-backup.service -n 0 --show-cursor --no-pager | sed -n 's/^-- cursor: //p')
+  cursor=$(journalctl -n 0 --show-cursor --no-pager | sed -n 's/^-- cursor: //p')
   [[ -n "$cursor" ]] || fail "could not establish a Rustic journal cursor; no container was changed."
   echo "Creating a pre-change Rustic backup..."
   systemctl start rustic-backup.service || fail "the pre-change backup failed; no container was changed."
