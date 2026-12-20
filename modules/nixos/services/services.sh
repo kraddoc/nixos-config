@@ -349,12 +349,14 @@ case "$command_name" in
       service_record "$name" >/dev/null
       is_database "$name" || fail "'$name' is not a database container."
       confirm_exact "UPDATE DATABASE $name"
+      ensure_running_before_update "$name"
       backup_before_change
       update_database "$name"
     elif [[ "$1" == --all ]]; then
       [[ "$#" -eq 1 ]] || { usage >&2; exit 2; }
       mapfile -t names < <(jq -r 'to_entries[] | select(.value.role == "application") | .key' "$MANIFEST")
       ((${#names[@]} > 0)) || fail "no application containers are configured."
+      for name in "${names[@]}"; do ensure_running_before_update "$name"; done
       backup_before_change
       for name in "${names[@]}"; do update_application "$name" || exit 1; done
     else
@@ -362,6 +364,7 @@ case "$command_name" in
       name=$1
       service_record "$name" >/dev/null
       is_application "$name" || fail "'$name' is a database container; use 'services update --database $name'."
+      ensure_running_before_update "$name"
       backup_before_change
       update_application "$name"
     fi
