@@ -53,7 +53,7 @@ Persistent container units are guarded by the separate `/workspace` filesystem. 
 
 Health-based readiness is not the same as continuous recovery. These checks report an unhealthy container, but no Podman `--health-on-failure` action is configured. The existing systemd `Restart=on-failure` behavior still handles a process that exits unsuccessfully; an application that remains running but becomes unhealthy requires diagnosis rather than an automatic kill/restart. This avoids turning a database outage into a restart loop for dependent applications.
 
-Redlib currently retains the default conmon-based systemd readiness signal. No health-based readiness probe is configured because the health-check interface of the exact `ghcr.io/nachtalb/redlib` image has not yet been verified. This remains an explicit Phase 5 follow-up.
+Redlib currently retains the default conmon-based systemd readiness signal. No explicit health probe is configured in NixOS because the health-check interface of the exact `ghcr.io/nachtalb/redlib` image has not yet been verified; whether the image itself supplies health-check metadata is also unconfirmed. This remains an explicit Phase 5 follow-up.
 
 For diagnosis on Irkalla:
 
