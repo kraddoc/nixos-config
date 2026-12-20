@@ -174,16 +174,19 @@ Implemented on the feature branch:
 
 - [x] Add Podman health checks and health-based initial readiness for BookOrbit, BookOrbit PostgreSQL, Miniflux, and Miniflux PostgreSQL.
 - [x] Give health-based systemd starts finite timeouts.
-- [x] Require the `/workspace` mount for containers with persistent bind mounts, and guard against starting when the mount point is not mounted.
+- [x] Require the `/workspace` mount for containers with persistent bind mounts, guard against starting when the mount point is not mounted, and bind their lifecycle to `workspace.mount`.
 - [x] Make both BookOrbit containers explicitly require the custom network-creation unit.
-- [x] Document the probes, readiness semantics, and operational diagnostics in [System operations](operations.md#startup-readiness-and-health-checks).
+- [x] Document the probes, readiness semantics, mount-loss behavior, BookOrbit network recovery, and operational diagnostics in [System operations](operations.md#startup-readiness-and-health-checks).
+- [x] Add CI assertions against the evaluated systemd unit text for health notification, startup timeouts, and persistent mount dependencies.
 - [x] Record the readiness and dependency policy in [ADR-0010](decisions/0010-container-readiness-and-storage-dependencies.md).
 
 Not yet verified or implemented:
 
-- [ ] Run the Nix formatting, static-analysis, evaluation, and system toplevel build checks; resolve any findings.
-- [ ] Verify on Irkalla that the health checks pass with the actual pulled images and that systemd waits for healthy readiness.
-- [ ] Exercise safe failure scenarios: delayed database startup, application process exit, unhealthy state, and unavailable workspace mount. Do not interrupt live services without an explicit maintenance window.
+- [ ] Confirm CI passes formatting, static analysis, generated-unit assertions, evaluation, and the system toplevel build after the mount-lifecycle refinement.
+- [ ] Inspect the installed/generated units on Irkalla and verify that `sdnotify=healthy` results in systemd readiness only after Podman reports healthy.
+- [ ] Verify on Irkalla that the health checks pass with the actual pulled images.
+- [ ] Test Miniflux's first-time PostgreSQL initialization, application migrations, and subsequent restarts against an isolated disposable data set.
+- [ ] Exercise safe failure scenarios: delayed database startup, application process exit, unhealthy state, and workspace mount deactivation. Do not interrupt live services without an explicit maintenance window.
 - [ ] Verify the health-check interface of the exact Nachtalb Redlib image and decide whether to configure a probe.
 - [ ] Design and implement the `services` management/update/rollback command foundation, preserving the existing image policy and separating database image updates from application updates.
 - [ ] Complete the service image update/rollback and operator maintenance procedures.
