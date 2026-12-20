@@ -1,4 +1,4 @@
-{ config, ... }:
+{ config, lib, ... }:
 {
   virtualisation.podman.enable = true;
 
@@ -69,7 +69,7 @@
       extraOptions = [
         "--network=bookorbit"
         "--network-alias=bookorbit-db"
-        "--health-cmd=pg_isready -U bookorbit -d bookorbit"
+        "--health-cmd=pg_isready -h 127.0.0.1 -U bookorbit -d bookorbit"
         "--health-interval=10s"
         "--health-timeout=5s"
         "--health-retries=10"
@@ -105,7 +105,7 @@
       RequiresMountsFor = "/workspace";
       ConditionPathIsMountPoint = "/workspace";
     };
-    serviceConfig.TimeoutStartSec = "300s";
+    serviceConfig.TimeoutStartSec = lib.mkForce "300s";
   };
 
   systemd.services."podman-bookorbit-db" = {
@@ -121,7 +121,7 @@
       RequiresMountsFor = "/workspace";
       ConditionPathIsMountPoint = "/workspace";
     };
-    serviceConfig.TimeoutStartSec = "180s";
+    serviceConfig.TimeoutStartSec = lib.mkForce "180s";
   };
 
   # Create the Podman network only after the Podman socket is ready.
