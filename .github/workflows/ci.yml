@@ -49,15 +49,21 @@ jobs:
             assert_unit_contains "$unit" "--sdnotify=healthy"
           done
 
-          for unit in podman-bookorbit.service podman-bookorbit-db.service podman-miniflux.service podman-miniflux-db.service; do
-            assert_unit_contains "$unit" "TimeoutStartSec="
-          done
+          assert_unit_contains podman-bookorbit.service "TimeoutStartSec=300s"
+          assert_unit_contains podman-bookorbit-db.service "TimeoutStartSec=180s"
+          assert_unit_contains podman-miniflux.service "TimeoutStartSec=300s"
+          assert_unit_contains podman-miniflux-db.service "TimeoutStartSec=180s"
 
           for unit in podman-bookorbit.service podman-bookorbit-db.service podman-miniflux-db.service; do
             assert_unit_contains "$unit" "BindsTo=workspace.mount"
             assert_unit_contains "$unit" "RequiresMountsFor=/workspace"
             assert_unit_contains "$unit" "ConditionPathIsMountPoint=/workspace"
-            assert_unit_contains "$unit" "workspace.mount"
+
+            content="$(unit_text "$unit")"
+            if ! grep -Eq '^After=.*workspace\.mount' <<<"$content"; then
+              echo "Expected After= ordering on workspace.mount in generated $unit" >&2
+              exit 1
+            fi
           done
 
       - name: Run all flake checks
