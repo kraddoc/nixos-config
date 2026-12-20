@@ -1,4 +1,9 @@
-{ config, lib, pkgs, ... }:
+{
+  config,
+  lib,
+  pkgs,
+  ... 
+}:
 
 let
   modernfluxSrc = ./miniflux/modernflux/src;
