@@ -1,0 +1,3 @@
+# Flat dotted NixOS module option paths are intentional and merge normally.
+# Statix's repeated_keys rule flags this style, so disable only that rule.
+disabled = [ "repeated_keys" ]

@@ -37,7 +37,7 @@ When updating this file:
 | 1 | Secrets and recovery | Complete |
 | 2 | Backups and disaster recovery | Complete |
 | 3 | Network hardening | Complete |
-| 4 | CI and configuration validation | Next |
+| 4 | CI and configuration validation | In progress |
 | 5 | Service lifecycle and management | Pending |
 | 6 | Operational visibility | Pending |
 
@@ -111,44 +111,54 @@ Do not reopen this phase without a concrete regression or new requirement.
 
 ## Phase 4 — CI and configuration validation
 
-**Status: Next**
+**Status: In progress**
 
-The current flake and local workflow are documented in [Architecture](architecture.md#flake-composition) and [Development and deployment workflows](workflows.md).
+The purpose of this phase is to catch configuration mistakes before they are merged into main. The checks validate source formatting, common Nix issues, flake evaluation, and whether the Irkalla system configuration can be built. They do not test runtime service behavior and do not deploy the host.
 
-Existing capabilities observed on 2026-12-20:
+### Existing baseline
 
-- `nix fmt` uses the flake's `nixfmt-tree` formatter.
-- The development shell includes `statix`, `deadnix`, `sops`, and `age`.
-- `nix flake check --no-build` evaluates the flake checks.
-- `checks.nixos-irkalla` exposes the NixOS toplevel derivation.
-- `nix build .#checks.x86_64-linux.nixos-irkalla` builds that system check without activating it.
-- No separate test suite is defined.
-- No `.github/workflows/` directory or GitHub Actions workflow exists in the inspected default-branch tree.
+The repository already provides:
 
-The formatter and static-analysis commands are documented for local use, but `statix` and `deadnix` are not currently exposed as flake checks. There is no remote CI enforcement yet.
+- nixfmt-tree as its flake formatter and in the development shell.
+- statix and deadnix in the development shell.
+- checks.nixos-irkalla, which exposes the Irkalla system toplevel derivation.
+- Local workflow documentation in [workflows](workflows.md).
 
-### Investigation and proposed work
+Before this phase, the formatter and static-analysis tools were not declared as flake checks, and no GitHub Actions workflow existed.
 
-- [ ] Review the current flake outputs and supported evaluation platform before defining CI.
-- [ ] Decide whether formatter and lint checks should become named flake checks or remain explicit CI commands.
-- [ ] Add automated formatting verification without modifying source files in CI.
-- [ ] Run `statix` and `deadnix` in CI using the repository's pinned nixpkgs/dev-shell tool versions.
-- [ ] Evaluate the flake and its checks.
-- [ ] Decide whether the full NixOS toplevel build belongs on every PR, on a separate workflow, or only in a less frequent validation path.
-- [ ] Add a minimal GitHub Actions workflow for pull requests and updates to the default branch.
-- [ ] Keep local commands aligned with CI and update [workflows](workflows.md).
-- [ ] Document required checks and any repository branch-protection settings separately from workflow implementation.
-- [ ] Confirm failures are readable and actionable, and avoid running the same expensive build more than once per change without a reason.
+### Selected implementation
+
+- Add named flake checks for formatting (`treefmt --ci`), Statix, and Deadnix, using packages from the flake's locked nixpkgs.
+- Disable only Statix's `repeated_keys` style rule because it flags intentional dotted NixOS module option paths; keep all other rules enabled.
+- Preserve the existing `nixos-irkalla` system build check.
+- Make `nix flake check` the canonical command that evaluates and builds all four checks.
+- Add GitHub Actions for pull requests, pushes to main, and manual runs. CI will run the same full flake check on ubuntu-24.04.
+- Pin third-party Actions to immutable commit SHAs and configure Dependabot to propose updates.
+- Keep CI read-only: no secrets, deployment credentials, system activation, or extra cache service.
+
+### Implementation checklist
+
+- [x] Reinspect the current flake, development shell, agent instructions, and local workflow.
+- [x] Select named flake checks and the full-build-on-every-PR policy.
+- [x] Add named formatting, Statix, and Deadnix flake checks (evaluation and build verification pending CI).
+- [x] Add the GitHub Actions workflow and pinned action update configuration.
+- [x] Update local workflow instructions, contributor guidance, and this roadmap.
+- [x] Run CI on the pull request and resolve implementation and baseline findings; all four checks passed on PR #8 (2026-12-20).
+- [ ] Configure the CI status check as required for merging into main.
+
+### CI evidence
+
+- GitHub Actions run 50632318140 on commit d9bd14657f62dec824fb04b0d85a9cd95599db8d completed successfully on 2026-12-20.
+- Formatting, Statix, Deadnix, and the Irkalla system toplevel build all passed.
+- The CI job is named `Nix flake checks`; it is not yet required by the repository's Default ruleset.
 
 ### Completion criteria
 
-- Changes receive automated validation before merging.
-- CI checks reflect the actual repository and supported environment.
-- Failures are understandable and actionable.
-- Expensive checks are not duplicated unnecessarily.
-- Local validation instructions and CI behavior agree.
-
-No Phase 4 implementation or CI policy is assumed by this roadmap entry; select the design after inspecting the current configuration and considering build cost and reliability.
+- Formatting, Statix, and Deadnix run as named flake checks.
+- The existing Irkalla system toplevel builds successfully.
+- GitHub Actions runs the complete check on every pull request and push to main.
+- The CI result is configured as a required check for merging.
+- Local instructions and CI behavior agree, and the result is documented.
 
 ## Phase 5 — Service lifecycle and management
 
@@ -217,3 +227,6 @@ These items are deliberately not independent phases:
 | Date | Update |
 |---|---|
 | 2026-12-20 | Initial persistent roadmap created from the system-update handoff and reconciled with the repository documentation and current default-branch state. |
+| 2026-12-20 | Phase 4 implementation started: named flake checks, GitHub Actions validation, pinned action updates, and aligned local documentation added on a feature branch. |
+| 2026-12-20 | Reviewed the initial Statix baseline; disabled only the repeated_keys style rule for intentional dotted NixOS option paths. |
+| 2026-12-20 | The first successful CI run completed all four checks; required-status-check enforcement remains a repository settings task. |
