@@ -262,7 +262,7 @@ update_application() {
 }
 
 update_database() {
-  local name=$1 image unit old_id new_id rollback_tag dependents dependent
+  local name=$1 image unit old_id new_id rollback_tag dependents dependent previously_stopped
   local -a active_dependents=()
   image=$(service_field "$name" image)
   unit=$(service_field "$name" unit)
