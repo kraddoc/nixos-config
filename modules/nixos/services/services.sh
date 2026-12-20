@@ -1,4 +1,3 @@
-#!/usr/bin/env bash
 set -euo pipefail
 
 MANIFEST=/etc/services/manifest.json
