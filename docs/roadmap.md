@@ -37,7 +37,7 @@ When updating this file:
 | 1 | Secrets and recovery | Complete |
 | 2 | Backups and disaster recovery | Complete |
 | 3 | Network hardening | Complete |
-| 4 | CI and configuration validation | In progress |
+| 4 | CI and configuration validation | Complete |
 | 5 | Service lifecycle and management | Pending |
 | 6 | Operational visibility | Pending |
 
@@ -111,7 +111,7 @@ Do not reopen this phase without a concrete regression or new requirement.
 
 ## Phase 4 — CI and configuration validation
 
-**Status: In progress**
+**Status: Complete**
 
 The purpose of this phase is to catch configuration mistakes before they are merged into main. The checks validate source formatting, common Nix issues, flake evaluation, and whether the Irkalla system configuration can be built. They do not test runtime service behavior and do not deploy the host.
 
@@ -144,13 +144,15 @@ Before this phase, the formatter and static-analysis tools were not declared as 
 - [x] Add the GitHub Actions workflow and pinned action update configuration.
 - [x] Update local workflow instructions, contributor guidance, and this roadmap.
 - [x] Run CI on the pull request and resolve implementation and baseline findings; all four checks passed on PR #8 (2026-12-20).
-- [ ] Configure the CI status check as required for merging into main.
+- [x] Configure `Nix flake checks` as a required status check in the active `Default` ruleset for `main`.
 
 ### CI evidence
 
-- GitHub Actions run 50632318140 on commit d9bd14657f62dec824fb04b0d85a9cd95599db8d completed successfully on 2026-12-20.
-- Formatting, Statix, Deadnix, and the Irkalla system toplevel build all passed.
-- The CI job is named `Nix flake checks`; it is not yet required by the repository's Default ruleset.
+- Pull-request CI run [50632796917](https://github.com/kraddoc/nixos-config/actions/runs/50632796917) on commit `a348103041a543116704dd7ed7a4392824ff21bb` completed successfully on 2026-12-20.
+- The run passed formatting, Statix, Deadnix, and the Irkalla system toplevel build.
+- PR [#8](https://github.com/kraddoc/nixos-config/pull/8) was merged on 2026-12-20 as merge commit `f027871d3bcd4641b180881ce971015604c546cd`.
+- Post-merge CI run [50635068870](https://github.com/kraddoc/nixos-config/actions/runs/50635068870) on the merge commit completed successfully; all four checks passed again.
+- The active repository `Default` ruleset applies to `main` and requires the `Nix flake checks` status.
 
 ### Completion criteria
 
@@ -229,4 +231,6 @@ These items are deliberately not independent phases:
 | 2026-12-20 | Initial persistent roadmap created from the system-update handoff and reconciled with the repository documentation and current default-branch state. |
 | 2026-12-20 | Phase 4 implementation started: named flake checks, GitHub Actions validation, pinned action updates, and aligned local documentation added on a feature branch. |
 | 2026-12-20 | Reviewed the initial Statix baseline; disabled only the repeated_keys style rule for intentional dotted NixOS option paths. |
-| 2026-12-20 | The first successful CI run completed all four checks; required-status-check enforcement remains a repository settings task. |
+| 2026-12-20 | The first successful CI run completed all four checks; required-status-check enforcement remained a repository settings task at that point. |
+| 2026-12-20 | PR #8 merged as `f027871d3bcd4641b180881ce971015604c546cd`; post-merge CI run 50635068870 passed all four checks, and `Nix flake checks` was made a required check in the active Default ruleset. Phase 4 marked complete. |
+| 2026-12-20 | ADR-0009 records the automated flake-validation and required-CI-merge-gate decision. |
