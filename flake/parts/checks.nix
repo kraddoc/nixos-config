@@ -12,8 +12,12 @@
           inherit src;
         } ''
           export HOME="$TMPDIR"
-          cd "$src"
-          treefmt --ci --tree-root "$src"
+          workdir="$TMPDIR/source"
+          mkdir -p "$workdir"
+          cp -R "$src"/. "$workdir"/
+          chmod -R u+w "$workdir"
+          cd "$workdir"
+          treefmt --ci --tree-root "$workdir"
           touch "$out"
         '';
 
