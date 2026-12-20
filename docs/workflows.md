@@ -2,39 +2,61 @@
 
 Run commands from the repository root unless noted. The repository does not define a separate unit-test suite.
 
-## Development tools and formatting
+## Validation
 
 Enter the development shell with:
 
-```sh
-nix develop
-```
+    nix develop
 
-It provides `nixfmt-tree`, `statix`, `deadnix`, `sops`, and `age`. The flake formatter is `nixfmt-tree`.
+The shell provides nixfmt-tree, statix, deadnix, sops, and age. The flake formatter is nixfmt-tree; it also provides the treefmt command.
 
-```sh
-nix fmt
-nix develop -c statix check
-nix develop -c deadnix
-```
+### Format and inspect locally
 
-`nix fmt` writes formatting changes; review the diff afterward. Static analysis does not alter the running system. These tools are available in the shell but are not wired into the flake's `checks` output.
+Apply formatting:
 
-## Evaluation and building
+    nix fmt
 
-Evaluate the flake and check definitions without building their derivations:
+Check formatting without modifying files, then run static analysis:
 
-```sh
-nix flake check --no-build
-```
+    nix develop -c treefmt --ci
+    nix develop -c statix check
+    nix develop -c deadnix --fail .
 
-This does not build or activate the NixOS system. The sole flake check is the `irkalla` system toplevel. To build that check without activating it:
+These commands do not build or activate the NixOS system. Fix findings deliberately and review the diff; do not treat automated lint suggestions as permission to make broad or unrelated changes.
 
-```sh
-nix build .#checks.x86_64-linux.nixos-irkalla
-```
+### Canonical validation
 
-A successful evaluation is not a successful build; a successful build is not a deployment.
+Run all declared checks:
+
+    nix flake check
+
+The flake exposes four checks:
+
+- formatting: runs treefmt --ci with the pinned nixfmt-tree formatter.
+- statix: runs Statix against the repository's Nix source.
+- deadnix: fails when unused Nix code is found.
+- nixos-irkalla: builds the NixOS system toplevel for irkalla.
+
+To evaluate the flake and check definitions without building their derivations:
+
+    nix flake check --no-build
+
+To build one check independently:
+
+    nix build .#checks.x86_64-linux.formatting
+    nix build .#checks.x86_64-linux.statix
+    nix build .#checks.x86_64-linux.deadnix
+    nix build .#checks.x86_64-linux.nixos-irkalla
+
+A successful evaluation is not a successful build; a successful build is not a deployment. Neither nix flake check nor nix build activates the system.
+
+### GitHub Actions
+
+.github/workflows/ci.yml runs nix flake check --print-build-logs on every pull request, every push to main, and manual dispatch. The workflow uses a hosted ubuntu-24.04 runner, read-only repository permissions, and commit-pinned GitHub Actions. It uses the repository's locked flake inputs and their nixpkgs package versions; no extra cache service or repository credentials are configured.
+
+The workflow builds the same four checks as the local canonical command. It does not deploy, switch, or activate the host. Once the first successful run establishes the check name, configure the Nix flake checks status as required for merging into main in the repository's branch rules.
+
+nix flake check --no-build is useful for a quick evaluation, but it is not a substitute for the full CI build.
 
 ## Updating inputs
 

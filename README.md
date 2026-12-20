@@ -19,15 +19,13 @@ Repository-wide instructions for coding agents and contributors are in [AGENTS.m
 
 From the repository root:
 
-```sh
-nix develop
-nix fmt
-nix develop -c statix check
-nix develop -c deadnix
-nix flake check --no-build
-nix build .#checks.x86_64-linux.nixos-irkalla
-```
+    nix develop
+    nix fmt
+    nix develop -c treefmt --ci
+    nix develop -c statix check
+    nix develop -c deadnix --fail .
+    nix flake check
 
-These commands have different effects: formatting changes files; static analysis and `nix flake check --no-build` do not build or activate the system; `nix build` builds the system check without activating it. Deployment and rollback are covered in [workflows](docs/workflows.md). Do not run a switch or update-and-switch command unless the maintainer has authorized deployment.
+nix fmt applies formatting; treefmt --ci verifies formatting without changing files. The static-analysis commands inspect the Nix source. nix flake check is the canonical validation command: it evaluates the flake and builds its declared checks, including the Irkalla system toplevel. It does not activate or deploy the system. Deployment and rollback are covered in [workflows](docs/workflows.md). Do not run a switch or update-and-switch command unless the maintainer has authorized deployment.
 
 The configuration intentionally uses `latest` tags for application containers. BookOrbit and Miniflux credentials are stored in the encrypted `secrets/secrets.yaml` file and provisioned at runtime by sops-nix. Credentials that were previously exposed in Nix source have been rotated. Rotation does not remove historical copies from Git history, existing clones, backups, or old system generations; see [secrets](docs/secrets.md) for the remaining considerations. No secret values belong in documentation.
