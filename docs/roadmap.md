@@ -129,6 +129,7 @@ Before this phase, the formatter and static-analysis tools were not declared as 
 ### Selected implementation
 
 - Add named flake checks for formatting (`treefmt --ci`), Statix, and Deadnix, using packages from the flake's locked nixpkgs.
+- Disable only Statix's `repeated_keys` style rule because it flags intentional dotted NixOS module option paths; keep all other rules enabled.
 - Preserve the existing `nixos-irkalla` system build check.
 - Make `nix flake check` the canonical command that evaluates and builds all four checks.
 - Add GitHub Actions for pull requests, pushes to main, and manual runs. CI will run the same full flake check on ubuntu-24.04.
@@ -221,3 +222,4 @@ These items are deliberately not independent phases:
 |---|---|
 | 2026-12-20 | Initial persistent roadmap created from the system-update handoff and reconciled with the repository documentation and current default-branch state. |
 | 2026-12-20 | Phase 4 implementation started: named flake checks, GitHub Actions validation, pinned action updates, and aligned local documentation added on a feature branch. |
+| 2026-12-20 | Reviewed the initial Statix baseline; disabled only the repeated_keys style rule for intentional dotted NixOS option paths. |

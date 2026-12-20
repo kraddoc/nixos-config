@@ -24,6 +24,8 @@ Check formatting without modifying files, then run static analysis:
 
 These commands do not build or activate the NixOS system. Fix findings deliberately and review the diff; do not treat automated lint suggestions as permission to make broad or unrelated changes.
 
+Statix has one project-level exception: the `repeated_keys` rule is disabled in `statix.toml` because it flags intentional dotted NixOS module option paths. All other Statix rules remain enabled.
+
 ### Canonical validation
 
 Run all declared checks:
