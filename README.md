@@ -4,6 +4,7 @@ This repository declaratively configures the NixOS workstation `irkalla` and the
 
 Start with:
 
+- [Roadmap](docs/roadmap.md): persistent status, completion criteria, deferred considerations, and next system-improvement phases.
 - [Architecture](docs/architecture.md): active flake composition, module graph, inputs, and intended multi-host shape.
 - [Conventions](docs/conventions.md): where changes belong and how modules are composed.
 - [Workflows](docs/workflows.md): formatting, static analysis, evaluation, builds, updates, deployment, and rollback.
