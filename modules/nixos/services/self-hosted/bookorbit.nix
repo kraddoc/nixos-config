@@ -10,7 +10,7 @@
       autoStart = true;
       ports = [
         "127.0.0.1:3004:3000"
-        "192.168.0.100:3004:3000"
+        "${config.my.network.containerIngress.hostIPv4}:3004:3000"
       ];
       pull = "newer";
       volumes = [
