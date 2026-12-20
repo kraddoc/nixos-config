@@ -1,6 +1,7 @@
 set -euo pipefail
 
-MANIFEST=/etc/nixos-services/manifest.json
+DEFAULT_MANIFEST=/etc/nixos-services/manifest.json
+MANIFEST="$DEFAULT_MANIFEST"
 STATE_DIR=/var/lib/services-cli/rollback
 LOCK_FILE=/run/lock/services-cli.lock
 
@@ -41,8 +42,22 @@ if [[ "$command_name" == "help" || "$command_name" == "--help" || "$command_name
   exit 0
 fi
 
+if [[ -n "${NIXOS_SERVICES_MANIFEST:-}" ]]; then
+  case "$command_name" in
+    status|check) ;;
+    *) fail "NIXOS_SERVICES_MANIFEST is only supported with status and check." ;;
+  esac
+  MANIFEST=$(readlink -f -- "$NIXOS_SERVICES_MANIFEST") ||
+    fail "cannot resolve manifest path: $NIXOS_SERVICES_MANIFEST"
+  [[ "$MANIFEST" == /nix/store/* && -r "$MANIFEST" ]] ||
+    fail "manifest override must resolve to a readable file in /nix/store."
+fi
+
 if [[ "$EUID" -ne 0 ]]; then
   command -v sudo >/dev/null 2>&1 || fail "sudo is required."
+  if [[ -n "${NIXOS_SERVICES_MANIFEST:-}" ]]; then
+    exec sudo --preserve-env=NIXOS_SERVICES_MANIFEST -- "$0" "$@"
+  fi
   exec sudo -- "$0" "$@"
 fi
 
