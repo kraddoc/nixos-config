@@ -1,4 +1,9 @@
-{ config, lib, pkgs, ... }:
+{
+  config,
+  lib,
+  pkgs,
+  ...
+}:
 
 let
   cfg = config.services.rusticBackup;
@@ -109,7 +114,9 @@ let
     esac
   '';
 
-  pruneScript = pkgs.writeShellScriptBin "rustic-backup-prune" (builtins.readFile ./rustic-backup-prune.sh);
+  pruneScript = pkgs.writeShellScriptBin "rustic-backup-prune" (
+    builtins.readFile ./rustic-backup-prune.sh
+  );
 
   commonServiceConfig = {
     Type = "oneshot";
@@ -172,7 +179,11 @@ in
       description = "Initialize the Rustic repository on Filen";
       after = [ "sops-install-secrets.service" ];
       requires = [ "sops-install-secrets.service" ];
-      path = [ pkgs.coreutils pkgs.diffutils pkgs.rclone ];
+      path = [
+        pkgs.coreutils
+        pkgs.diffutils
+        pkgs.rclone
+      ];
       serviceConfig = commonServiceConfig // {
         ExecStart = "${runner} init";
       };
@@ -182,7 +193,11 @@ in
       description = "Test Rustic upload using /etc/hostname";
       after = [ "sops-install-secrets.service" ];
       requires = [ "sops-install-secrets.service" ];
-      path = [ pkgs.coreutils pkgs.diffutils pkgs.rclone ];
+      path = [
+        pkgs.coreutils
+        pkgs.diffutils
+        pkgs.rclone
+      ];
       serviceConfig = commonServiceConfig // {
         ExecStart = "${runner} test";
       };
@@ -192,7 +207,11 @@ in
       description = "Restore and verify the Rustic connectivity test snapshot";
       after = [ "sops-install-secrets.service" ];
       requires = [ "sops-install-secrets.service" ];
-      path = [ pkgs.coreutils pkgs.diffutils pkgs.rclone ];
+      path = [
+        pkgs.coreutils
+        pkgs.diffutils
+        pkgs.rclone
+      ];
       serviceConfig = commonServiceConfig // {
         ExecStart = "${runner} restore-test";
       };
@@ -202,7 +221,11 @@ in
       description = "List Rustic backup snapshots";
       after = [ "sops-install-secrets.service" ];
       requires = [ "sops-install-secrets.service" ];
-      path = [ pkgs.coreutils pkgs.diffutils pkgs.rclone ];
+      path = [
+        pkgs.coreutils
+        pkgs.diffutils
+        pkgs.rclone
+      ];
       serviceConfig = commonServiceConfig // {
         ExecStart = "${runner} snapshots";
       };
@@ -212,7 +235,11 @@ in
       description = "Check Rustic backup repository integrity";
       after = [ "sops-install-secrets.service" ];
       requires = [ "sops-install-secrets.service" ];
-      path = [ pkgs.coreutils pkgs.diffutils pkgs.rclone ];
+      path = [
+        pkgs.coreutils
+        pkgs.diffutils
+        pkgs.rclone
+      ];
       serviceConfig = commonServiceConfig // {
         ExecStart = "${runner} check";
         TimeoutStartSec = "6h";
@@ -231,7 +258,11 @@ in
         "podman-bookorbit-db.service"
         "podman-miniflux-db.service"
       ];
-      path = [ pkgs.coreutils pkgs.diffutils pkgs.rclone ];
+      path = [
+        pkgs.coreutils
+        pkgs.diffutils
+        pkgs.rclone
+      ];
       unitConfig = {
         RequiresMountsFor = "/workspace";
         ConditionPathIsMountPoint = "/workspace";
@@ -246,7 +277,13 @@ in
       description = "Apply Rustic backup retention and prune the Filen repository";
       after = [ "sops-install-secrets.service" ];
       requires = [ "sops-install-secrets.service" ];
-      path = [ pkgs.coreutils pkgs.jq pkgs.rclone pkgs.rustic pkgs.util-linux ];
+      path = [
+        pkgs.coreutils
+        pkgs.jq
+        pkgs.rclone
+        pkgs.rustic
+        pkgs.util-linux
+      ];
       serviceConfig = commonServiceConfig // {
         ExecStart = "${pruneScript}/bin/rustic-backup-prune --scheduled";
         TimeoutStartSec = "6h";

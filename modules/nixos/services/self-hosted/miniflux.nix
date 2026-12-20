@@ -3,20 +3,23 @@
 let
   modernfluxSrc = ./miniflux/modernflux/src;
 
-  modernfluxCss = pkgs.runCommand "miniflux-modernflux-system-mocha-mauve" {
-    nativeBuildInputs = [ pkgs.dart-sass ];
-  } ''
-    mkdir -p "$out"
+  modernfluxCss =
+    pkgs.runCommand "miniflux-modernflux-system-mocha-mauve"
+      {
+        nativeBuildInputs = [ pkgs.dart-sass ];
+      }
+      ''
+        mkdir -p "$out"
 
-    sass --no-source-map --style=compressed \
-      ${modernfluxSrc}/base.scss "$out/base.css"
+        sass --no-source-map --style=compressed \
+          ${modernfluxSrc}/base.scss "$out/base.css"
 
-    sass --no-source-map --style=compressed \
-      --load-path=${modernfluxSrc} \
-      ${modernfluxSrc}/system-mocha-mauve.scss "$out/theme.css"
+        sass --no-source-map --style=compressed \
+          --load-path=${modernfluxSrc} \
+          ${modernfluxSrc}/system-mocha-mauve.scss "$out/theme.css"
 
-    cat "$out/base.css" "$out/theme.css" > "$out/modernflux.css"
-  '';
+        cat "$out/base.css" "$out/theme.css" > "$out/modernflux.css"
+      '';
 in
 {
   # Dedicated system user/group for the Miniflux PostgreSQL data directory.
