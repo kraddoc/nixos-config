@@ -49,13 +49,13 @@ sudo services update --database miniflux-db
 
 - **status** reports the systemd unit state, container state, health, and image ID.
 - **check** runs the configured Podman health checks immediately and verifies that the units and containers are running. Redlib has no native health check, so it is reported as running without a probe.
-- **update NAME** updates one application container. **update --all** updates all application containers and deliberately excludes databases.
+- **update NAME** updates one application container. **update --all** updates all application containers and deliberately excludes databases. The batch runs applications sequentially after one pre-change backup; if a later service fails, earlier successful updates remain applied.
 - **rollback NAME** restores the previous application image. The CLI keeps one previous image per application under **/var/lib/services-cli/rollback**.
 - **update --database NAME** is a separate, explicit database operation. It requires typing **UPDATE DATABASE NAME**, creates a pre-change backup, stops dependent applications, updates and health-checks the database, then starts its dependents again.
 
 Every update and rollback creates a Rustic backup first. If the backup fails, no container is changed. Application updates can run database migrations; an image rollback cannot reverse those migrations. The backup is a recovery point, not a guarantee that an older application version is compatible with a newer schema. Inspect the application and database migration notes before rolling back.
 
-Database image rollback is intentionally not automated. Restoring an older database image does not reverse on-disk format changes, and restoring an application database dump is a separate recovery operation. If a database update fails, dependent applications are left stopped; restore the pre-change backup and verify the database before restarting them. Do not change PostgreSQL major versions as part of routine image updates.
+Database image rollback is intentionally not automated. The previous database image is retained under the local tag `localhost/nixos-services-rollback/NAME:previous`, but restoring it does not reverse on-disk format changes. Restoring an application database dump is a separate recovery operation. If a database update fails, dependent applications are left stopped; restore the pre-change backup and verify the database before restarting them. Do not change PostgreSQL major versions as part of routine image updates.
 
 The CLI serializes update/check operations with a lock. It does not change NixOS configuration, update flake inputs, or activate a system generation. **nxupd** remains the NixOS/flake update-and-switch command; **services** handles application containers only.
 
