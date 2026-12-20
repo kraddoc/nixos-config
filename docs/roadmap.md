@@ -166,7 +166,7 @@ Before this phase, the formatter and static-analysis tools were not declared as 
 
 **Status: In progress**
 
-The first implementation slice is on branch `feat/phase-5-service-readiness`. It changes startup readiness and storage/network dependencies for BookOrbit and Miniflux. It has not been merged, activated, or runtime-verified.
+The first implementation slice is on branch `feat/phase-5-service-readiness`. It changes startup readiness and storage/network dependencies for BookOrbit and Miniflux. It has not been merged. A controlled `nixos-rebuild test` activation and runtime verification were completed on Irkalla; no permanent switch or boot activation was performed.
 
 ### Current implementation slice
 
@@ -182,11 +182,11 @@ Implemented on the feature branch:
 
 Not yet verified or implemented:
 
-- [ ] Confirm CI passes formatting, static analysis, generated-unit assertions, evaluation, and the system toplevel build after the mount-lifecycle refinement.
-- [ ] Inspect the installed/generated units on Irkalla and verify that `sdnotify=healthy` results in systemd readiness only after Podman reports healthy.
-- [ ] Verify on Irkalla that the health checks pass with the actual pulled images.
-- [ ] Test Miniflux's first-time PostgreSQL initialization, application migrations, and subsequent restarts against an isolated disposable data set.
-- [ ] Exercise safe failure scenarios: delayed database startup, application process exit, unhealthy state, and workspace mount deactivation. Do not interrupt live services without an explicit maintenance window.
+- [x] Confirm CI passes formatting, static analysis, generated-unit assertions, evaluation, and the system toplevel build after the mount-lifecycle refinement (run 50648329324, 2026-12-20).
+- [x] Inspect the generated units on Irkalla: all four use `Type=notify`, `NotifyAccess=all`, and finite start timeouts; the three persistent units contain `BindsTo=workspace.mount`, `RequiresMountsFor=/workspace`, and `ConditionPathIsMountPoint=/workspace`.
+- [x] Verify on Irkalla that all four Podman health checks pass with the currently installed images and all four systemd units reach active/running state. Image IDs and digests remained unchanged during the controlled test.
+- [ ] Test Miniflux's first-time PostgreSQL initialization and application migrations against an isolated disposable data set. The live instance reported migrations current (`137/137`); this does not test a fresh database.
+- [ ] Exercise safe failure scenarios: delayed database startup, application process exit, unhealthy state, and workspace mount deactivation. These were not injected during the live verification because they could interrupt services; use an isolated test environment or an explicit maintenance window.
 - [ ] Verify the health-check interface of the exact Nachtalb Redlib image and decide whether to configure a probe.
 - [ ] Design and implement the `services` management/update/rollback command foundation, preserving the existing image policy and separating database image updates from application updates.
 - [ ] Complete the service image update/rollback and operator maintenance procedures.
@@ -255,4 +255,4 @@ These items are deliberately not independent phases:
 | 2026-12-20 | The first successful CI run completed all four checks; required-status-check enforcement remained a repository settings task at that point. |
 | 2026-12-20 | PR #8 merged as `f027871d3bcd4641b180881ce971015604c546cd`; post-merge CI run 50635068870 passed all four checks, and `Nix flake checks` was made a required check in the active Default ruleset. Phase 4 marked complete. |
 | 2026-12-20 | ADR-0009 records the automated flake-validation and required-CI-merge-gate decision. |
-| 2026-12-20 | Phase 5 implementation started on `feat/phase-5-service-readiness`: health-based startup readiness for BookOrbit and Miniflux, workspace mount guards, explicit BookOrbit network dependencies, and operational documentation. Runtime verification and the service update/rollback workflow remain outstanding. |
+| 2026-12-20 | Phase 5 implementation started on `feat/phase-5-service-readiness`: health-based startup readiness for BookOrbit and Miniflux, workspace mount guards, explicit BookOrbit network dependencies, and operational documentation. Controlled runtime verification is complete for the implemented readiness and mount dependencies. Failure injection and the service update/rollback workflow remain outstanding. |
