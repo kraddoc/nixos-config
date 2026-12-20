@@ -202,7 +202,7 @@ Evidence and remaining checks:
 
 - Review the generated service manifest and CLI behavior before merge.
 - Verify status and health-check reporting after the CLI is activated on Irkalla.
-- Exercise one controlled application update/rollback only when explicitly scheduled; no live image changes are included in this implementation PR.
+- Optional operational follow-up, not a Phase 5 completion gate: exercise an application update/rollback during a separately scheduled maintenance window. The command-mock tests and CI validate the implementation without introducing a live image change.
 - Keep database major-version changes and database restore/cutover as separately planned maintenance operations.
 
 ### Completion criteria
