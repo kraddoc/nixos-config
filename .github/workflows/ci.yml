@@ -26,5 +26,10 @@ jobs:
         with:
           github_access_token: ${{ secrets.GITHUB_TOKEN }}
 
+      - name: Temporary formatter diagnostic
+        run: |
+          nix fmt
+          git diff -- modules/nixos/services/self-hosted/miniflux.nix
+
       - name: Run all flake checks
         run: nix flake check --print-build-logs
