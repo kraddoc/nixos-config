@@ -20,7 +20,7 @@ Each ADR uses the same sections: context, decision, alternatives, consequences, 
 - [ADR-0006: SOPS + age for service credentials](0006-sops-age-secrets.md)
 - [ADR-0007: Rustic backups with Filen storage](0007-rustic-backups-with-filen.md)
 - [ADR-0008: Trusted-LAN ingress for published self-hosted services](0008-trusted-lan-service-ingress.md)
-- [ADR-0009: Automated flake validation as a merge gate](0009-automated-flake-validation.md)
+- [ADR-0009: Automated flake validation as a merge gate](0009-automated-flake-validation.md)\n- [ADR-0010: Container readiness and persistent-service dependencies](0010-container-readiness-and-storage-dependencies.md)
 
 ## Current maintainer direction
 
