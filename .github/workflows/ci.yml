@@ -29,56 +29,54 @@ jobs:
       - name: Verify generated container systemd units
         shell: bash
         run: |
-          unit_text() {
-            nix eval --raw ".#nixosConfigurations.irkalla.config.systemd.units.\"$1\".text"
-          }
+          generated="$(nix eval --json --expr '
+            let
+              config = (builtins.getFlake (toString ./.)).nixosConfigurations.irkalla.config;
+            in {
+              units = {
+                bookorbit = config.systemd.units."podman-bookorbit.service".text;
+                bookorbitDb = config.systemd.units."podman-bookorbit-db.service".text;
+                miniflux = config.systemd.units."podman-miniflux.service".text;
+                minifluxDb = config.systemd.units."podman-miniflux-db.service".text;
+              };
+              scripts = {
+                bookorbit = config.systemd.services.podman-bookorbit.script;
+                bookorbitDb = config.systemd.services.podman-bookorbit-db.script;
+                miniflux = config.systemd.services.podman-miniflux.script;
+                minifluxDb = config.systemd.services.podman-miniflux-db.script;
+              };
+            }'
+          )"
 
-          assert_unit_contains() {
-            local unit="$1"
+          assert_contains() {
+            local value="$1"
             local expected="$2"
-            local content
-            content="$(unit_text "$unit")"
-
-            if ! grep -Fq -- "$expected" <<<"$content"; then
-              echo "Expected '$expected' in generated $unit" >&2
+            if ! grep -Fq -- "$expected" <<<"$value"; then
+              echo "Expected '$expected' in generated systemd configuration" >&2
               exit 1
             fi
           }
 
-          for unit in podman-bookorbit.service podman-bookorbit-db.service podman-miniflux.service podman-miniflux-db.service; do
-            assert_unit_contains "$unit" "Type=notify"
-            assert_unit_contains "$unit" "NotifyAccess=all"
+          for service in bookorbit bookorbitDb miniflux minifluxDb; do
+            unit="$(jq -r ".units.$service" <<<"$generated")"
+            script="$(jq -r ".scripts.$service" <<<"$generated")"
+            assert_contains "$unit" "Type=notify"
+            assert_contains "$unit" "NotifyAccess=all"
+            assert_contains "$script" "--sdnotify=healthy"
           done
 
-          assert_service_script_contains() {
-            local service="$1"
-            local expected="$2"
-            local content
-            content="$(nix eval --raw ".#nixosConfigurations.irkalla.config.systemd.services.\"$service\".script")"
+          assert_contains "$(jq -r '.units.bookorbit' <<<"$generated")" "TimeoutStartSec=300s"
+          assert_contains "$(jq -r '.units.bookorbitDb' <<<"$generated")" "TimeoutStartSec=180s"
+          assert_contains "$(jq -r '.units.miniflux' <<<"$generated")" "TimeoutStartSec=300s"
+          assert_contains "$(jq -r '.units.minifluxDb' <<<"$generated")" "TimeoutStartSec=180s"
 
-            if ! grep -Fq -- "$expected" <<<"$content"; then
-              echo "Expected '$expected' in generated start script for $service" >&2
-              exit 1
-            fi
-          }
-
-          for service in podman-bookorbit podman-bookorbit-db podman-miniflux podman-miniflux-db; do
-            assert_service_script_contains "$service" "--sdnotify=healthy"
-          done
-
-          assert_unit_contains podman-bookorbit.service "TimeoutStartSec=300s"
-          assert_unit_contains podman-bookorbit-db.service "TimeoutStartSec=180s"
-          assert_unit_contains podman-miniflux.service "TimeoutStartSec=300s"
-          assert_unit_contains podman-miniflux-db.service "TimeoutStartSec=180s"
-
-          for unit in podman-bookorbit.service podman-bookorbit-db.service podman-miniflux-db.service; do
-            assert_unit_contains "$unit" "BindsTo=workspace.mount"
-            assert_unit_contains "$unit" "RequiresMountsFor=/workspace"
-            assert_unit_contains "$unit" "ConditionPathIsMountPoint=/workspace"
-
-            content="$(unit_text "$unit")"
-            if ! grep -Eq '^After=.*workspace\.mount' <<<"$content"; then
-              echo "Expected After= ordering on workspace.mount in generated $unit" >&2
+          for service in bookorbit bookorbitDb minifluxDb; do
+            unit="$(jq -r ".units.$service" <<<"$generated")"
+            assert_contains "$unit" "BindsTo=workspace.mount"
+            assert_contains "$unit" "RequiresMountsFor=/workspace"
+            assert_contains "$unit" "ConditionPathIsMountPoint=/workspace"
+            if ! grep -Eq '^After=.*workspace\.mount' <<<"$unit"; then
+              echo "Expected After= ordering on workspace.mount" >&2
               exit 1
             fi
           done
