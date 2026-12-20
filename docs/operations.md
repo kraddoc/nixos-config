@@ -55,6 +55,40 @@ Steam Remote Play no longer requests automatic firewall openings from the NixOS 
 
 These controls do not establish that every service on the host is LAN-only. Verify other listening sockets and firewall rules separately before relying on that broader claim.
 
+
+## Network ingress verification
+
+The trusted-client ingress policy was runtime-tested on `irkalla` on 2026-12-20 after activating the feature configuration:
+
+- Requests from Irkalla to all three services through `127.0.0.1` succeeded.
+- Requests from the trusted phone over the LAN succeeded.
+- Requests from an untrusted client on the main LAN were blocked.
+- The active `inet service_ingress` table and its `forward_guard` chain were inspected.
+
+For a post-deployment check, inspect the installed rule and its packet/byte counters:
+
+```sh
+sudo nix run nixpkgs#nftables -- list table inet service_ingress
+sudo nix run nixpkgs#nftables -- list chain inet service_ingress forward_guard
+```
+
+The counter on the drop rule should increase when an untrusted main-LAN client attempts one of the three published ports. Guest Wi-Fi traffic is separately blocked by router guest isolation and may never reach the host rule, so guest attempts are not expected to increment this counter.
+
+Check the ingress unit and the application units if the table is missing after a boot or service restart:
+
+```sh
+systemctl status service-ingress-firewall.service
+systemctl status podman-redlib.service podman-miniflux.service podman-bookorbit.service
+```
+
+To repeat the functional test, check all three local URLs on Irkalla, then the LAN URLs from a trusted phone and an untrusted main-LAN client:
+
+- `http://127.0.0.1:3002`, `:3003`, and `:3004` from Irkalla.
+- `http://192.168.0.100:3002`, `:3003`, and `:3004` from trusted and untrusted LAN clients.
+
+An HTTP response from the application (including a redirect or authentication response) establishes that the service responded; an untrusted client's connection should fail. This check covers the three published web ports only and is not a general audit of all host exposure.
+
+
 ## Data persistence, backup, and restore
 
 Declared persistent paths are the BookOrbit books/app/database paths and Miniflux database path listed above. Redlib declares no host data volume. qBittorrent and user downloads are configured in Home Manager under user directories, outside the service-container storage layout.
