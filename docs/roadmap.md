@@ -194,12 +194,13 @@ Evidence and remaining checks:
 - [x] Implement the `services` management CLI with a manifest generated from the evaluated OCI container configuration; add status, health-check, explicit application update, database update, and application rollback commands.
 - [x] Separate explicit image acquisition from ordinary service restarts: retain floating tags, use `pull = "missing"`, and document the operator-controlled update workflow in [System operations](operations.md#service-lifecycle-and-image-management) and [ADR-0011](decisions/0011-explicit-container-image-updates.md).
 - [x] Document pre-change Rustic backups, database update safeguards, application rollback limitations, and the separation between `services` and `nxupd`.
-- [ ] Complete PR CI and review the generated service manifest and NixOS system build.
+- [x] Complete PR CI: generated systemd-unit assertions, formatting, static analysis, evaluation, and the Irkalla system toplevel build passed on PR run [50670692955](https://github.com/kraddoc/nixos-config/actions/runs/50670692955) (2026-12-20).
+- [ ] Complete maintainer review of the generated service manifest, CLI behavior, and final documentation.
 - [ ] After merge and separately authorized host activation, verify `services status` and `services check` on Irkalla. Do not perform live image updates as part of activation verification.
 
 ### Remaining investigation areas
 
-- Verify the generated service manifest and CLI package through PR CI.
+- Review the generated service manifest and CLI behavior before merge.
 - Verify status and health-check reporting after the CLI is activated on Irkalla.
 - Exercise one controlled application update/rollback only when explicitly scheduled; no live image changes are included in this implementation PR.
 - Keep database major-version changes and database restore/cutover as separately planned maintenance operations.
@@ -260,4 +261,4 @@ These items are deliberately not independent phases:
 | 2026-12-20 | PR #8 merged as `f027871d3bcd4641b180881ce971015604c546cd`; post-merge CI run 50635068870 passed all four checks, and `Nix flake checks` was made a required check in the active Default ruleset. Phase 4 marked complete. |
 | 2026-12-20 | ADR-0009 records the automated flake-validation and required-CI-merge-gate decision. |
 | 2026-12-20 | Phase 5 readiness slice merged as PR #10 (`0b18fae`); maintainer confirmed permanent switch on Irkalla. PR #11 merged the roadmap correction as `6602e52`. Controlled runtime verification confirmed health checks and mount/network dependencies. Fresh Miniflux PostgreSQL initialization and migrations passed at schema version 137, including first-admin persistence after restart. BookOrbit fresh PostgreSQL 16 initialization and migrations passed with 185 migration records and 198 application tables. Both tests used local images and disposable data, without touching production data or service units. Post-merge CI after PR #11 (50657256912) and PR #12 (50662423903) both passed. The exact Redlib image was confirmed to have no native health check. An isolated disposable PostgreSQL test confirmed the `--sdnotify=healthy` to systemd readiness path with `NotifyAccess=all`; further failure injection was deliberately deferred to avoid production disruption. |
-| 2026-12-20 | Phase 5 service management implementation added on `feat/phase-5-services-cli`: generated OCI manifest, `services` CLI, explicit image pulls with floating tags retained, guarded database updates, application image rollback, ADR-0011, and operator documentation. PR CI and host activation remain pending. |
+| 2026-12-20 | Phase 5 service management implementation added on `feat/phase-5-services-cli`: generated OCI manifest, `services` CLI, explicit image pulls with floating tags retained, guarded database updates, application image rollback, ADR-0011, and operator documentation. PR CI run 50670692955 passed the generated-unit assertions, formatting, static analysis, evaluation, and Irkalla toplevel build. Maintainer review, merge, host activation, and runtime verification remain pending. |
