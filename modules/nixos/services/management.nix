@@ -29,7 +29,7 @@ let
   };
 in
 {
-  environment.etc."services/manifest.json" = {
+  environment.etc."nixos-services/manifest.json" = {
     text = builtins.toJSON serviceManifest;
     mode = "0444";
   };
