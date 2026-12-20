@@ -13,7 +13,7 @@
         } ''
           export HOME="$TMPDIR"
           cd "$src"
-          treefmt --ci
+          treefmt --ci --tree-root "$src"
           touch "$out"
         '';
 

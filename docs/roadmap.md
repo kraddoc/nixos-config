@@ -37,7 +37,7 @@ When updating this file:
 | 1 | Secrets and recovery | Complete |
 | 2 | Backups and disaster recovery | Complete |
 | 3 | Network hardening | Complete |
-| 4 | CI and configuration validation | In progress |
+| 4 | CI and configuration validation | Next |
 | 5 | Service lifecycle and management | Pending |
 | 6 | Operational visibility | Pending |
 
@@ -128,9 +128,9 @@ Before this phase, the formatter and static-analysis tools were not declared as 
 
 ### Selected implementation
 
-- Add named flake checks for formatting (`treefmt --ci`), Statix, and Deadnix, using packages from the flake's locked nixpkgs.
-- Preserve the existing `nixos-irkalla` system build check.
-- Make `nix flake check` the canonical command that evaluates and builds all four checks.
+- Add named flake checks for formatting (treefmt --ci), Statix, and Deadnix, using packages from the flake's locked nixpkgs.
+- Preserve the existing nixos-irkalla system build check.
+- Make nix flake check the canonical command that evaluates and builds all four checks.
 - Add GitHub Actions for pull requests, pushes to main, and manual runs. CI will run the same full flake check on ubuntu-24.04.
 - Pin third-party Actions to immutable commit SHAs and configure Dependabot to propose updates.
 - Keep CI read-only: no secrets, deployment credentials, system activation, or extra cache service.
@@ -139,9 +139,9 @@ Before this phase, the formatter and static-analysis tools were not declared as 
 
 - [x] Reinspect the current flake, development shell, agent instructions, and local workflow.
 - [x] Select named flake checks and the full-build-on-every-PR policy.
-- [x] Add named formatting, Statix, and Deadnix flake checks (evaluation and build verification pending CI).
-- [x] Add the GitHub Actions workflow and pinned action update configuration.
-- [x] Update local workflow instructions, contributor guidance, and this roadmap.
+- [ ] Add and evaluate the formatting, Statix, and Deadnix flake checks.
+- [ ] Add the GitHub Actions workflow and pinned action update configuration.
+- [ ] Update local workflow instructions and this roadmap.
 - [ ] Run CI on the pull request and resolve any implementation or baseline findings.
 - [ ] Configure the CI status check as required for merging into main.
 
@@ -220,4 +220,3 @@ These items are deliberately not independent phases:
 | Date | Update |
 |---|---|
 | 2026-12-20 | Initial persistent roadmap created from the system-update handoff and reconciled with the repository documentation and current default-branch state. |
-| 2026-12-20 | Phase 4 implementation started: named flake checks, GitHub Actions validation, pinned action updates, and aligned local documentation added on a feature branch. |
