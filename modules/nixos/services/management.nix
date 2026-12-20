@@ -7,9 +7,9 @@ let
       pull = container.pull or "missing";
       role = if lib.hasSuffix "-db" name then "database" else "application";
       unit = "podman-${name}.service";
-      dependsOn = container.dependsOn or [ ];
+      dependsOn = container.dependsOn or [];
       hasHealthCheck =
-        lib.any (option: lib.hasPrefix "--health-cmd=" option) (container.extraOptions or [ ]);
+        lib.any (option: lib.hasPrefix "--health-cmd=" option) (container.extraOptions or []);
     }
   ) config.virtualisation.oci-containers.containers;
 
