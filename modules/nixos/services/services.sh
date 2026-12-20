@@ -159,8 +159,13 @@ confirm_exact() {
 }
 
 backup_before_change() {
+  local started_at backup_log
+  started_at=$(date --iso-8601=seconds)
   echo "Creating a pre-change Rustic backup..."
   systemctl start rustic-backup.service || fail "the pre-change backup failed; no container was changed."
+  backup_log=$(journalctl -u rustic-backup.service --since "$started_at" -o cat --no-pager)
+  grep -Fq "Finished Back up NixOS service data to Filen with Rustic" <<< "$backup_log" ||
+    fail "systemd did not record a completed Rustic backup; no container was changed."
   echo "Pre-change backup completed."
 }
 
@@ -199,8 +204,15 @@ remove_image_tag() {
   podman rmi "$tag" >/dev/null 2>&1 || true
 }
 
+ensure_manual_pull_policy() {
+  local name=$1 pull
+  pull=$(service_field "$name" pull)
+  [[ "$pull" == missing ]] || fail "'$name' must use pull=missing so explicit rollback cannot be overridden by an automatic registry pull."
+}
+
 ensure_running_before_update() {
   local name=$1 unit
+  ensure_manual_pull_policy "$name"
   unit=$(service_field "$name" unit)
   systemctl is-active --quiet "$unit" || fail "'$name' must be active before updating it."
   podman container exists "$name" || fail "container '$name' does not exist."
@@ -376,6 +388,7 @@ case "$command_name" in
     service_record "$name" >/dev/null
     is_application "$name" || fail "database image rollback is not automated; use the pre-change backup and documented recovery procedure."
     lock_operations
+    ensure_manual_pull_policy "$name"
     read_rollback_state "$name"
     confirm_exact "ROLLBACK $name"
     backup_before_change
