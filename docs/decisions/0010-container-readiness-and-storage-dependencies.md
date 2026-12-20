@@ -1,7 +1,7 @@
 # ADR-0010: Container readiness and persistent-service dependencies
 
 - Record created: 2026-12-20
-- Status: Accepted; implemented on a feature branch; runtime verification pending
+- Status: Accepted; implemented on a feature branch; controlled runtime verification completed on Irkalla; failure-injection verification pending
 
 ## Context
 
@@ -36,7 +36,10 @@ BookOrbit and Miniflux depend on PostgreSQL. BookOrbit also uses a dedicated Pod
 - Persistent containers cannot start unless the separate workspace filesystem is mounted, and their units are stopped if `workspace.mount` becomes inactive. They do not automatically restart when the mount returns, so operators must start them after verifying the filesystem. This does not protect against a hung or degraded filesystem whose mount unit remains active.
 - Manual deletion of the BookOrbit network requires restarting its `RemainAfterExit` oneshot and then restarting the dependent containers.
 - Redlib's application readiness remains less precise until its image's health-check contract is verified.
-- Runtime verification is still required on Irkalla. A successful Nix build cannot prove the health commands work against the exact images currently pulled by the host.
+- **Confirmed on Irkalla (2026-12-20):** after a controlled `nixos-rebuild test` activation, all four containers reported healthy, all four systemd units were active/running with `Type=notify`, `NotifyAccess=all`, and finite start timeouts, and the generated persistent units contained `BindsTo=workspace.mount`, `RequiresMountsFor=/workspace`, and `ConditionPathIsMountPoint=/workspace`.
+- **Confirmed on Irkalla:** the four container image IDs and digests were unchanged across the test activation. Temporary, uncommitted `pull = "never"` overrides were used only for the three containers whose committed policy is `pull = "newer"`; those overrides were restored afterward.
+- **Confirmed on Irkalla:** Miniflux reported its schema current (`137/137`) and its configuration oneshot authenticated successfully. This verifies the existing database's migration state, not first-time initialization against an empty database.
+- **Pending:** failure-injection tests for delayed database readiness, unhealthy containers, process exit, and workspace mount deactivation. These were not performed against live services.
 
 ## Evidence
 
