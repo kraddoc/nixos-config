@@ -1,4 +1,4 @@
-_:
+{ config, ... }:
 
 {
   virtualisation.podman.enable = true;
@@ -9,7 +9,7 @@ _:
       image = "ghcr.io/nachtalb/redlib:latest";
       ports = [
         "127.0.0.1:3002:8080"
-        "192.168.0.100:3002:8080"
+        "${config.my.network.containerIngress.hostIPv4}:3002:8080"
       ];
       pull = "newer";
       environment = {
