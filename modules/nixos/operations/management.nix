@@ -9,6 +9,7 @@ let
     runtimeInputs = [
       pkgs.coreutils
       pkgs.gnugrep
+      pkgs.sudo
       pkgs.systemd
       pkgs.util-linux
     ];

@@ -48,6 +48,8 @@ case "$command_name" in
       exec sudo -- "$0" status
     fi
 
+    export PATH="/run/current-system/sw/bin:$PATH"
+
     echo "SYSTEM STATUS"
     echo "============="
 
