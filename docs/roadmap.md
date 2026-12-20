@@ -168,7 +168,7 @@ Before this phase, the formatter and static-analysis tools were not declared as 
 
 The first implementation slice was merged in PR [#10 — Improve container readiness and storage dependencies](https://github.com/kraddoc/nixos-config/pull/10), merge commit `0b18fae00b6d5c0fc74742a939681ec428e35082`, and the maintainer confirmed the merged configuration was switched on Irkalla (2026-12-20). A controlled `nixos-rebuild test` activation and runtime verification preceded the merge; the permanent switch is now also confirmed.
 
-### Current implementation slice
+### Implementation and verification record
 
 Implemented on the feature branch:
 
@@ -260,5 +260,4 @@ These items are deliberately not independent phases:
 | 2026-12-20 | PR #8 merged as `f027871d3bcd4641b180881ce971015604c546cd`; post-merge CI run 50635068870 passed all four checks, and `Nix flake checks` was made a required check in the active Default ruleset. Phase 4 marked complete. |
 | 2026-12-20 | ADR-0009 records the automated flake-validation and required-CI-merge-gate decision. |
 | 2026-12-20 | Phase 5 readiness slice merged as PR #10 (`0b18fae`); maintainer confirmed permanent switch on Irkalla. PR #11 merged the roadmap correction as `6602e52`. Controlled runtime verification confirmed health checks and mount/network dependencies. Fresh Miniflux PostgreSQL initialization and migrations passed at schema version 137, including first-admin persistence after restart. BookOrbit fresh PostgreSQL 16 initialization and migrations passed with 185 migration records and 198 application tables. Both tests used local images and disposable data, without touching production data or service units. Post-merge CI after PR #11 (50657256912) and PR #12 (50662423903) both passed. The exact Redlib image was confirmed to have no native health check. An isolated disposable PostgreSQL test confirmed the `--sdnotify=healthy` to systemd readiness path with `NotifyAccess=all`; further failure injection was deliberately deferred to avoid production disruption. |
-
 | 2026-12-20 | Phase 5 service management implementation added on `feat/phase-5-services-cli`: generated OCI manifest, `services` CLI, explicit image pulls with floating tags retained, guarded database updates, application image rollback, ADR-0011, and operator documentation. PR CI and host activation remain pending. |
