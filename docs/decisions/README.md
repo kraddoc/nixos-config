@@ -22,6 +22,7 @@ Each ADR uses the same sections: context, decision, alternatives, consequences, 
 - [ADR-0008: Trusted-LAN ingress for published self-hosted services](0008-trusted-lan-service-ingress.md)
 - [ADR-0009: Automated flake validation as a merge gate](0009-automated-flake-validation.md)
 - [ADR-0010: Container readiness and persistent-service dependencies](0010-container-readiness-and-storage-dependencies.md)
+- [ADR-0011: Explicit container image updates and guarded rollback](0011-explicit-container-image-updates.md)
 
 ## Current maintainer direction
 
