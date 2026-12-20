@@ -48,7 +48,6 @@ flake.nix
 │       │   │   ├── networking.nix
 │       │   │   ├── amnezia.nix
 │       │   │   └── container-ingress.nix
-│       │   │   └── container-ingress.nix
 │       │   ├── gaming/default.nix ── steam.nix
 │       │   ├── storage/default.nix
 │       │   │   ├── workspace.nix
