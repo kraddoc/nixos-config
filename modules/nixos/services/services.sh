@@ -133,7 +133,7 @@ check_one() {
   fi
 
   if [[ "$has_health" == true ]]; then
-    if ! podman healthcheck run "$name" >/dev/null; then
+    if ! podman healthcheck run "$name" </dev/null >/dev/null; then
       printf 'FAIL %-18s health check failed\n' "$name" >&2
       return 1
     fi
