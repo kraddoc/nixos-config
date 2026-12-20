@@ -22,11 +22,11 @@ The active self-hosted modules use NixOS OCI containers with Podman. BookOrbit a
 
 | Service | Image policy | Host mapping | Persistent host data | Dependency/network |
 |---|---|---:|---|---|
-| BookOrbit | `ghcr.io/bookorbit/bookorbit:latest`, pull newer | `127.0.0.1:3004:3000`, `192.168.0.100:3004:3000` | `/workspace/services/bookorbit/books`, `data/app` | PostgreSQL-compatible pgvector database on a dedicated `bookorbit` Podman network. A systemd oneshot creates the network, and both BookOrbit container units explicitly require it. |
-| BookOrbit database | `docker.io/pgvector/pgvector:pg16`, pull newer | No host port declared | `/workspace/services/bookorbit/data/postgres` | Used by BookOrbit on the dedicated network. |
-| Miniflux | `docker.io/miniflux/miniflux:latest`, pull newer | `127.0.0.1:3003:8080`, `192.168.0.100:3003:8080` | None declared for the app container | Depends on PostgreSQL container through the default Podman network; Podman DNS is enabled. |
-| Miniflux database | `docker.io/postgres:18` | No host port declared | `/workspace/services/miniflux/db` | PostgreSQL data directory; host ownership is configured for the database user. |
-| Redlib | `ghcr.io/nachtalb/redlib:latest`, pull newer | `127.0.0.1:3002:8080`, `192.168.0.100:3002:8080` | No bind mount declared | No separate dependency declared. |
+| BookOrbit | `ghcr.io/bookorbit/bookorbit:latest`, pull missing | `127.0.0.1:3004:3000`, `192.168.0.100:3004:3000` | `/workspace/services/bookorbit/books`, `data/app` | PostgreSQL-compatible pgvector database on a dedicated `bookorbit` Podman network. A systemd oneshot creates the network, and both BookOrbit container units explicitly require it. |
+| BookOrbit database | `docker.io/pgvector/pgvector:pg16`, pull missing | No host port declared | `/workspace/services/bookorbit/data/postgres` | Used by BookOrbit on the dedicated network. |
+| Miniflux | `docker.io/miniflux/miniflux:latest`, pull missing | `127.0.0.1:3003:8080`, `192.168.0.100:3003:8080` | None declared for the app container | Depends on PostgreSQL container through the default Podman network; Podman DNS is enabled. |
+| Miniflux database | `docker.io/postgres:18`, pull missing | No host port declared | `/workspace/services/miniflux/db` | PostgreSQL data directory; host ownership is configured for the database user. |
+| Redlib | `ghcr.io/nachtalb/redlib:latest`, pull missing | `127.0.0.1:3002:8080`, `192.168.0.100:3002:8080` | No bind mount declared | No separate dependency declared. |
 
 The application image tags intentionally remain floating `latest`. The pull policy is now `missing` for all five containers: normal systemd restarts and NixOS activations reuse the locally cached image instead of silently checking for a newer upstream image. A first start still pulls an image if it is not present locally. Explicit image acquisition is handled by the `services` CLI below. This preserves the floating-tag policy while making the moment an update is applied an operator decision. Database tags are also mutable tags, even where they include a major version.
 
@@ -51,7 +51,7 @@ sudo services update --database miniflux-db
 - **check** runs the configured Podman health checks immediately and verifies that the units and containers are running. Redlib has no native health check, so it is reported as running without a probe.
 - **update NAME** updates one application container. **update --all** updates all application containers and deliberately excludes databases. The batch runs applications sequentially after one pre-change backup; if a later service fails, earlier successful updates remain applied.
 - **rollback NAME** restores the previous application image. The CLI keeps one previous image per application under **/var/lib/services-cli/rollback**.
-- **update --database NAME** is a separate, explicit database operation. It requires typing **UPDATE DATABASE NAME**, creates a pre-change backup, stops only currently active dependent applications, updates and health-checks the database, then restarts only those applications. Dependents that were already stopped remain stopped.
+- **update --database NAME** is a separate, explicit database operation. It requires typing **UPDATE DATABASE NAME**, creates a pre-change backup, stops only currently active dependent applications, updates and health-checks the database, then restarts only those applications. Dependents that were already stopped remain stopped. The configured names are **bookorbit-db** and **miniflux-db**; for example, the Miniflux prompt is **UPDATE DATABASE miniflux-db**. Application rollback similarly requires typing **ROLLBACK NAME** (for example, **ROLLBACK miniflux**).
 
 Every update and rollback creates a Rustic backup first. If the backup fails, no container is changed. Application updates can run database migrations; an image rollback cannot reverse those migrations. The backup is a recovery point, not a guarantee that an older application version is compatible with a newer schema. Inspect the application and database migration notes before rolling back.
 
