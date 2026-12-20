@@ -298,7 +298,6 @@ rollback_application() {
   local name=$1 image unit old_id old_tag current_id new_tag superseded_tag
   image=$(service_field "$name" image)
   unit=$(service_field "$name" unit)
-  ensure_running_before_update "$name"
   read_rollback_state "$name"
   old_id=${ROLLBACK_STATE[0]}
   old_tag=${ROLLBACK_STATE[1]}
@@ -355,7 +354,7 @@ case "$command_name" in
     elif [[ "$1" == --all ]]; then
       [[ "$#" -eq 1 ]] || { usage >&2; exit 2; }
       mapfile -t names < <(jq -r 'to_entries[] | select(.value.role == "application") | .key' "$MANIFEST")
-      (("${#names[@]}" > 0)) || fail "no application containers are configured."
+      ((${#names[@]} > 0)) || fail "no application containers are configured."
       backup_before_change
       for name in "${names[@]}"; do update_application "$name" || exit 1; done
     else
@@ -374,6 +373,7 @@ case "$command_name" in
     service_record "$name" >/dev/null
     is_application "$name" || fail "database image rollback is not automated; use the pre-change backup and documented recovery procedure."
     lock_operations
+    read_rollback_state "$name"
     confirm_exact "ROLLBACK $name"
     backup_before_change
     rollback_application "$name"
