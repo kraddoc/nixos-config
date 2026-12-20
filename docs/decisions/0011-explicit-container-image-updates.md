@@ -18,7 +18,7 @@ The system already has a Rustic backup service that produces pre-change backups 
 - Provide a root-capable `services` CLI whose service manifest is generated from the evaluated `virtualisation.oci-containers.containers` configuration. Do not maintain a second independent list of image references or systemd unit names.
 - Provide read-only `status` and active `check` commands, explicit application updates, batch application updates, and application image rollback.
 - Create a Rustic backup before every update or rollback. Verify a new systemd journal completion record before changing a container; abort if the backup fails or a successful completion cannot be confirmed.
-- Keep database updates separate from application updates. They require the explicit `--database` selector and an interactive confirmation, stop only dependent applications that were active before the update, and restart only those applications after database readiness returns. Intentionally stopped dependents remain stopped.
+- Keep database updates separate from application updates. They require the explicit `--database` selector and an interactive confirmation, stop only dependent applications that were active before the update, then attempt to restart every one after database readiness returns. Report all failed restarts rather than skipping later dependents; intentionally stopped dependents remain stopped. Intentionally stopped dependents remain stopped.
 - Retain the previous application image locally and expose a guarded rollback command. Keep only the most recent rollback image per application.
 - Do not automate database image rollback. Restoring an older database image cannot reverse on-disk format changes; database recovery must use the pre-change backup and an explicit restore procedure.
 - Keep `nxupd` dedicated to flake/NixOS update-and-switch operations. The `services` CLI does not update flake inputs or activate NixOS.
@@ -37,7 +37,7 @@ The system already has a Rustic backup service that produces pre-change backups 
 - Application updates may migrate databases. The pre-change backup provides a recovery point but does not guarantee that an older application binary can use a newer schema.
 - The CLI retains one previous image per application under `/var/lib/services-cli/rollback`. A successful subsequent update replaces that rollback point.
 - Batch application updates are sequential and non-atomic. They continue after individual failures and report updated and failed services; successful updates are not automatically reverted.
-- Database updates are deliberately more conservative and require explicit confirmation. If a database fails to return healthy, dependent applications remain stopped until the operator restores or verifies the database.
+- Database updates are deliberately more conservative and require explicit confirmation. If a database fails to return healthy, dependent applications remain stopped until the operator restores or verifies the database. If the database is healthy but a dependent fails to restart, the CLI attempts the remaining dependents and reports every failed unit.
 - Redlib has no native health check in the installed Nachtalb image; `services check` can verify only its systemd and container running state.
 - The CLI and pull-policy change are implemented in a feature branch. Host activation, live image updates, and rollback operations have not been performed as part of this decision.
 
