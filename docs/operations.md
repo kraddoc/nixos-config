@@ -22,11 +22,11 @@ The active self-hosted modules use NixOS OCI containers with Podman. BookOrbit a
 
 | Service | Image policy | Host mapping | Persistent host data | Dependency/network |
 |---|---|---:|---|---|
-| BookOrbit | `ghcr.io/bookorbit/bookorbit:latest`, pull newer | `3004:3000` | `/workspace/services/bookorbit/books`, `data/app` | PostgreSQL-compatible pgvector database on a dedicated `bookorbit` Podman network. A systemd oneshot creates the network before the container units. |
+| BookOrbit | `ghcr.io/bookorbit/bookorbit:latest`, pull newer | `127.0.0.1:3004:3000`, `192.168.0.100:3004:3000` | `/workspace/services/bookorbit/books`, `data/app` | PostgreSQL-compatible pgvector database on a dedicated `bookorbit` Podman network. A systemd oneshot creates the network before the container units. |
 | BookOrbit database | `docker.io/pgvector/pgvector:pg16`, pull newer | No host port declared | `/workspace/services/bookorbit/data/postgres` | Used by BookOrbit on the dedicated network. |
-| Miniflux | `docker.io/miniflux/miniflux:latest`, pull newer | `3003:8080` | None declared for the app container | Depends on PostgreSQL container through the default Podman network; Podman DNS is enabled. |
+| Miniflux | `docker.io/miniflux/miniflux:latest`, pull newer | `127.0.0.1:3003:8080`, `192.168.0.100:3003:8080` | None declared for the app container | Depends on PostgreSQL container through the default Podman network; Podman DNS is enabled. |
 | Miniflux database | `docker.io/postgres:18` | No host port declared | `/workspace/services/miniflux/db` | PostgreSQL data directory; host ownership is configured for the database user. |
-| Redlib | `ghcr.io/nachtalb/redlib:latest`, pull newer | `3002:8080` | No bind mount declared | No separate dependency declared. |
+| Redlib | `ghcr.io/nachtalb/redlib:latest`, pull newer | `127.0.0.1:3002:8080`, `192.168.0.100:3002:8080` | No bind mount declared | No separate dependency declared. |
 
 The `latest` tags and `pull = "newer"` behavior are intentional maintainer policy. They allow container updates to follow upstream tags as the containers are next pulled/rebuilt; they do not provide immutable image reproducibility. Database tags are also mutable tags, even where they include a major version.
 
@@ -34,11 +34,59 @@ BookOrbit receives its database password, JWT signing secret, and bootstrap toke
 
 Miniflux presentation settings are applied through its REST API by `miniflux-configure.service`. The service waits for the local API, authenticates with a dedicated SOPS-managed API key, discovers the authenticated user's ID, and updates only the theme, custom stylesheet, and custom JavaScript fields. Bootstrap and rotation steps are documented in [the Miniflux configuration README](../modules/nixos/services/self-hosted/miniflux/README.md).
 
+The three web applications bind only to host loopback and the LAN address declared in `hosts/irkalla/default.nix`. Podman's published ports bypass the NixOS input firewall, so their forwarded traffic is additionally filtered in the host's nftables `inet service_ingress` forward hook. The rule runs at priority `-1`, after destination NAT and before Netavark's filter-priority forwarding chain. It checks the original destination port and drops DNATed TCP connections from every source except the trusted client addresses `192.168.0.100` (Irkalla) and `192.168.0.110` (phone). The original-direction match leaves container reply traffic unaffected. The ingress unit must succeed before the three application container units start, and those units wait for `network-online.target` because the LAN address is explicitly bound.
+
+The NixOS firewall remains on its existing iptables backend. The ingress module uses the nftables command to manage a separate table; it does not enable the NixOS nftables firewall backend, flush the ruleset, or modify Netavark, Amnezia, or Zapret tables. PostgreSQL ports remain unpublished and database communication remains on the existing Podman networks.
+
 ## Ports and network exposure
 
-The container modules declare host port mappings without a host-address restriction. The repository does not configure a reverse proxy or TLS termination for these services. No explicit per-service ingress policy is documented here, and effective exposure can also depend on Podman and the host firewall. **Unknown:** whether each service is intended to be reachable from the LAN or only from the local machine. Verify runtime bindings and firewall behavior before relying on local-only exposure.
+The host-level `my.network.containerIngress` settings in `hosts/irkalla/default.nix` define one shared trusted-client allowlist and the LAN address used for port bindings:
 
-The NixOS Steam module opens its Remote Play firewall ports. Zapret configures its firewall integration. These settings are separate from the self-hosted service mappings.
+- Irkalla: `192.168.0.100`.
+- Phone: `192.168.0.110`.
+- Smart TV: excluded for now; reconsider after Jellyfin is installed.
+- Guest Wi-Fi clients and other LAN clients: not trusted.
+
+The router has DHCP reservations for Irkalla, the phone, and the smart TV. Both guest bands are configured for guest isolation and no access to the main LAN. This router-side isolation is separate from the host-side ingress rule: guest isolation prevents guests from reaching the LAN, while the host rule restricts published container ports even for other devices on the main LAN. No router port forwarding is configured.
+
+UPnP remains enabled on the router pending a check of whether qBittorrent relies on it for incoming peer connections. The UPnP mapping list was empty at the last inspection; this does not establish that UPnP is unused. Recheck qBittorrent before changing the router setting.
+
+Steam Remote Play no longer requests automatic firewall openings from the NixOS Steam module. This is separate from the self-hosted service policy. Zapret's firewall integration remains enabled.
+
+These controls do not establish that every service on the host is LAN-only. Verify other listening sockets and firewall rules separately before relying on that broader claim.
+
+## Network ingress verification
+
+The trusted-client ingress policy was runtime-tested on `irkalla` on 2026-12-20 after activating the feature configuration:
+
+- Requests from Irkalla to all three services through `127.0.0.1` succeeded.
+- Requests from the trusted phone over the LAN succeeded.
+- Requests from an untrusted client on the main LAN were blocked.
+- The active `inet service_ingress` table and its `forward_guard` chain were inspected.
+
+For a post-deployment check, inspect the installed rule and its packet/byte counters:
+
+```sh
+sudo nix run nixpkgs#nftables -- list table inet service_ingress
+sudo nix run nixpkgs#nftables -- list chain inet service_ingress forward_guard
+```
+
+The counter on the drop rule should increase when an untrusted main-LAN client attempts one of the three published ports. Guest Wi-Fi traffic is separately blocked by router guest isolation and may never reach the host rule, so guest attempts are not expected to increment this counter.
+
+Check the ingress unit and the application units if the table is missing after a boot or service restart:
+
+```sh
+systemctl status service-ingress-firewall.service
+systemctl status podman-redlib.service podman-miniflux.service podman-bookorbit.service
+```
+
+To repeat the functional test, check all three local URLs on Irkalla, then the LAN URLs from a trusted phone and an untrusted main-LAN client:
+
+- From Irkalla: `http://127.0.0.1:3002`, `http://127.0.0.1:3003`, and `http://127.0.0.1:3004`.
+- From trusted and untrusted LAN clients: `http://192.168.0.100:3002`, `http://192.168.0.100:3003`, and `http://192.168.0.100:3004`.
+
+An HTTP response from the application (including a redirect or authentication response) establishes that the service responded; an untrusted client's connection should fail. This check covers the three published web ports only and is not a general audit of all host exposure.
+
 
 ## Data persistence, backup, and restore
 

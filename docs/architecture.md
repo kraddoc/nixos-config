@@ -46,7 +46,8 @@ flake.nix
 │       │   ├── network/default.nix
 │       │   │   ├── zapret.nix ── zapret-module.nix
 │       │   │   ├── networking.nix
-│       │   │   └── amnezia.nix
+│       │   │   ├── amnezia.nix
+│       │   │   └── container-ingress.nix
 │       │   ├── gaming/default.nix ── steam.nix
 │       │   ├── storage/default.nix
 │       │   │   ├── workspace.nix
@@ -98,7 +99,7 @@ The paths shown for Home Manager are the active category aggregators. Each aggre
 ## Responsibilities
 
 - **Host definition:** selects generated hardware and the module roots for the machine; integrates Home Manager.
-- **NixOS modules:** configure boot, hardware defaults, GNOME/GDM, audio, networking, Steam, storage, self-hosted Podman containers, and runtime SOPS secret provisioning.
+- **NixOS modules:** configure boot, hardware defaults, GNOME/GDM, audio, networking, Steam, storage, self-hosted Podman containers, runtime SOPS secret provisioning, and the host-side ingress policy for published containers.
 - **Home Manager modules:** configure user identity and directories, shell and terminal, CLI/TUI tools, desktop apps, and development applications.
 - **Hardware configuration:** generated device/kernel/filesystem setup for this machine. Shared policy belongs in the NixOS module tree; the generated file itself has a stale comment referring to `/etc/nixos/configuration.nix`.
 

@@ -8,7 +8,10 @@
     containers.bookorbit = {
       image = "ghcr.io/bookorbit/bookorbit:latest";
       autoStart = true;
-      ports = [ "3004:3000" ];
+      ports = [
+        "127.0.0.1:3004:3000"
+        "${config.my.network.containerIngress.hostIPv4}:3004:3000"
+      ];
       pull = "newer";
       volumes = [
         "/workspace/services/bookorbit/books:/books"
