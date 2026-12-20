@@ -29,7 +29,7 @@ jobs:
       - name: Verify generated container systemd units
         shell: bash
         run: |
-          generated="$(nix eval --json --expr '
+          generated="$(nix eval --impure --json --expr '
             let
               config = (builtins.getFlake (toString ./.)).nixosConfigurations.irkalla.config;
             in {
