@@ -17,6 +17,7 @@ let
     runtimeInputs = [
       config.virtualisation.podman.package
       pkgs.coreutils
+      pkgs.gnugrep
       pkgs.jq
       pkgs.sudo
       pkgs.systemd
