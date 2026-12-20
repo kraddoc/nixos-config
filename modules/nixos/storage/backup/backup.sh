@@ -99,7 +99,7 @@ show_repository_status() {
 }
 
 show_status() {
-  local history started_us finished_us result duration i first_index last_index
+  local history started_us finished_us result duration i first_index last_index last_success_us now_seconds age_seconds
   local -a runs=()
 
   echo "BACKUP STATUS"
@@ -249,7 +249,7 @@ Usage: backup <command>
 
 Commands:
   now       Run a backup now and show its result
-  status    Show a simple summary of backup status
+  status    Show backup history, schedule, repository, and integrity status
   restore   Interactively restore a snapshot into a safe, separate directory
   prune     Preview retention, then confirm snapshot removal and pruning
   delete-all  Remove every snapshot and prune the repository (irreversible)

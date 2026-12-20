@@ -155,7 +155,7 @@ in
     timer.enable = lib.mkOption {
       type = lib.types.bool;
       default = false;
-      description = "Enable daily backups and weekly retention pruning after a successful restore test.";
+      description = "Enable scheduled backups, pruning, and integrity checks after a successful restore test.";
     };
   };
 
