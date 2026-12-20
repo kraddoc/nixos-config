@@ -22,6 +22,7 @@ let
       '';
 in
 {
+  # Dedicated system user/group for the Miniflux PostgreSQL data directory.
   users.users.miniflux-db = {
     isSystemUser = true;
     uid = 999;
@@ -35,6 +36,7 @@ in
 
   virtualisation.podman = {
     enable = true;
+    # Enable DNS name resolution for containers on the default network
     defaultNetwork.settings.dns_enabled = true;
   };
 

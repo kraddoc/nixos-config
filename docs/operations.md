@@ -55,7 +55,6 @@ Steam Remote Play no longer requests automatic firewall openings from the NixOS 
 
 These controls do not establish that every service on the host is LAN-only. Verify other listening sockets and firewall rules separately before relying on that broader claim.
 
-
 ## Network ingress verification
 
 The trusted-client ingress policy was runtime-tested on `irkalla` on 2026-12-20 after activating the feature configuration:
@@ -83,8 +82,8 @@ systemctl status podman-redlib.service podman-miniflux.service podman-bookorbit.
 
 To repeat the functional test, check all three local URLs on Irkalla, then the LAN URLs from a trusted phone and an untrusted main-LAN client:
 
-- `http://127.0.0.1:3002`, `:3003`, and `:3004` from Irkalla.
-- `http://192.168.0.100:3002`, `:3003`, and `:3004` from trusted and untrusted LAN clients.
+- From Irkalla: `http://127.0.0.1:3002`, `http://127.0.0.1:3003`, and `http://127.0.0.1:3004`.
+- From trusted and untrusted LAN clients: `http://192.168.0.100:3002`, `http://192.168.0.100:3003`, and `http://192.168.0.100:3004`.
 
 An HTTP response from the application (including a redirect or authentication response) establishes that the service responded; an untrusted client's connection should fail. This check covers the three published web ports only and is not a general audit of all host exposure.
 
