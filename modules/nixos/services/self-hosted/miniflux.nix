@@ -1,4 +1,4 @@
-{ config, pkgs, ... }:
+{ config, lib, pkgs, ... }:
 
 let
   modernfluxSrc = ./miniflux/modernflux/src;
@@ -86,7 +86,7 @@ in
         POSTGRES_DB = "miniflux";
       };
       extraOptions = [
-        "--health-cmd=pg_isready -U miniflux -d miniflux"
+        "--health-cmd=pg_isready -h 127.0.0.1 -U miniflux -d miniflux"
         "--health-interval=10s"
         "--health-timeout=5s"
         "--health-retries=10"
@@ -104,7 +104,7 @@ in
   systemd.services."podman-miniflux" = {
     after = [ "sops-install-secrets.service" ];
     requires = [ "sops-install-secrets.service" ];
-    serviceConfig.TimeoutStartSec = "300s";
+    serviceConfig.TimeoutStartSec = lib.mkForce "300s";
   };
 
   systemd.services."podman-miniflux-db" = {
@@ -114,7 +114,7 @@ in
       RequiresMountsFor = "/workspace";
       ConditionPathIsMountPoint = "/workspace";
     };
-    serviceConfig.TimeoutStartSec = "180s";
+    serviceConfig.TimeoutStartSec = lib.mkForce "180s";
   };
 
   systemd.services.miniflux-configure = {
