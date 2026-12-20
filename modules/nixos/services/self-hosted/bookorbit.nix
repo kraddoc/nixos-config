@@ -76,6 +76,14 @@
         "--health-start-period=20s"
       ];
     };
+
+    # Optional: Kokoro TTS container (uncomment to enable text-to-speech)
+    # containers.bookorbit-kokoro = {
+    #   image = "ghcr.io/remsky/kokoro-fastapi-cpu:v0.8.0";
+    #   autoStart = true;
+    #   extraOptions = [ "--network=bookorbit" ];
+    #   environment = { TZ = "Europe/Moscow"; };
+    # };
   };
 
   # Create the required host directories with the correct ownership.
