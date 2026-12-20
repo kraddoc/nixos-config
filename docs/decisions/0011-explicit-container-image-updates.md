@@ -36,6 +36,7 @@ The system already has a Rustic backup service that produces pre-change backups 
 - A missing local image is still pulled on first start. The pull policy does not provide immutable reproducibility because tags remain mutable.
 - Application updates may migrate databases. The pre-change backup provides a recovery point but does not guarantee that an older application binary can use a newer schema.
 - The CLI retains one previous image per application under `/var/lib/services-cli/rollback`. A successful subsequent update replaces that rollback point.
+- Batch application updates are sequential and non-atomic. They continue after individual failures and report updated and failed services; successful updates are not automatically reverted.
 - Database updates are deliberately more conservative and require explicit confirmation. If a database fails to return healthy, dependent applications remain stopped until the operator restores or verifies the database.
 - Redlib has no native health check in the installed Nachtalb image; `services check` can verify only its systemd and container running state.
 - The CLI and pull-policy change are implemented in a feature branch. Host activation, live image updates, and rollback operations have not been performed as part of this decision.
