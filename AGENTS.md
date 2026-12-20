@@ -30,10 +30,10 @@ Before changing configuration, read [README.md](README.md), [architecture](docs/
 
 ## Validation and documentation
 
-- Use nix fmt to apply formatting, then run nix develop -c treefmt --ci to verify formatting without modifying files.
-- Run nix develop -c statix check and nix develop -c deadnix --fail . for static analysis.
-- Run nix flake check for canonical validation: it evaluates the flake and builds all declared checks, including the Irkalla system toplevel. nix flake check --no-build evaluates checks without building them.
-- GitHub Actions runs nix flake check --print-build-logs on pull requests and pushes to main. These checks build configuration outputs; they do not activate or deploy the system.
+- Use `nix fmt` to apply formatting, then run `nix develop -c treefmt --ci` to verify formatting without modifying files.
+- Run `nix develop -c statix check` and `nix develop -c deadnix --fail .` for static analysis.
+- Run `nix flake check` for canonical validation: it evaluates the flake and builds all declared checks, including the Irkalla system toplevel. `nix flake check --no-build` evaluates checks without building them.
+- GitHub Actions runs `nix flake check --print-build-logs` on pull requests and pushes to `main`. These checks build configuration outputs; they do not activate or deploy the system.
 - There is no separate unit-test suite defined in the repository. Report which validation commands ran and their outcomes.
 - Update the relevant documentation whenever imports, host behavior, inputs, storage, services, workflows, or security handling changes. Keep this file concise and link to detailed docs rather than duplicating them.
 - Do not create agent-specific instruction files such as `CLAUDE.md`, `CODEX.md`, or equivalents.
