@@ -1,4 +1,4 @@
-{ pkgs, ... }:
+{ config, pkgs, ... }:
 
 let
   modernfluxSrc = ./miniflux/modernflux/src;
@@ -42,7 +42,7 @@ in
       image = "docker.io/miniflux/miniflux:latest";
       ports = [
         "127.0.0.1:3003:8080"
-        "192.168.0.100:3003:8080"
+        "${config.my.network.containerIngress.hostIPv4}:3003:8080"
       ];
       pull = "newer";
       dependsOn = [ "miniflux-db" ];
