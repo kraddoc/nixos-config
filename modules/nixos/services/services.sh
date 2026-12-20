@@ -330,10 +330,20 @@ update_database() {
     return 1
   fi
 
+  local -a failed_dependents=()
   for dependent in "${active_dependents[@]}"; do
-    systemctl start "$dependent"
+    if ! systemctl start "$dependent"; then
+      failed_dependents+=("$dependent")
+    fi
   done
-  echo "Updated $name. Previously active dependent applications were restarted after database readiness."
+
+  if (("${#failed_dependents[@]}" > 0)); then
+    printf 'Database image updated and healthy, but these dependent applications failed to restart: %s\\n' "${failed_dependents[*]}" >&2
+    echo "They remain stopped or failed. Inspect their systemd journals and start them manually after resolving the cause." >&2
+    return 1
+  fi
+
+  echo "Updated $name. All previously active dependent applications restarted after database readiness."
   echo "Database image rollback is intentionally not automated; an image change cannot reverse on-disk format changes."
 }
 
