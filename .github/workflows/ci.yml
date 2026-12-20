@@ -26,5 +26,39 @@ jobs:
         with:
           github_access_token: ${{ secrets.GITHUB_TOKEN }}
 
+      - name: Verify generated container systemd units
+        shell: bash
+        run: |
+          unit_text() {
+            nix eval --raw ".#nixosConfigurations.irkalla.config.systemd.units.\"$1\".text"
+          }
+
+          assert_unit_contains() {
+            local unit="$1"
+            local expected="$2"
+            local content
+            content="$(unit_text "$unit")"
+
+            if ! grep -Fq -- "$expected" <<<"$content"; then
+              echo "Expected '$expected' in generated $unit" >&2
+              exit 1
+            fi
+          }
+
+          for unit in podman-bookorbit.service podman-bookorbit-db.service podman-miniflux.service podman-miniflux-db.service; do
+            assert_unit_contains "$unit" "--sdnotify=healthy"
+          done
+
+          for unit in podman-bookorbit.service podman-bookorbit-db.service podman-miniflux.service podman-miniflux-db.service; do
+            assert_unit_contains "$unit" "TimeoutStartSec="
+          done
+
+          for unit in podman-bookorbit.service podman-bookorbit-db.service podman-miniflux-db.service; do
+            assert_unit_contains "$unit" "BindsTo=workspace.mount"
+            assert_unit_contains "$unit" "RequiresMountsFor=/workspace"
+            assert_unit_contains "$unit" "ConditionPathIsMountPoint=/workspace"
+            assert_unit_contains "$unit" "workspace.mount"
+          done
+
       - name: Run all flake checks
         run: nix flake check --print-build-logs
