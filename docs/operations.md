@@ -64,6 +64,19 @@ Health-based readiness is not the same as continuous recovery. These checks repo
 
 Redlib currently retains the default conmon-based systemd readiness signal. No explicit health probe is configured in NixOS because the health-check interface of the exact `ghcr.io/nachtalb/redlib` image has not yet been verified; whether the image itself supplies health-check metadata is also unconfirmed. This remains an explicit Phase 5 follow-up.
 
+For a post-switch inspection of the generated units and their effective systemd properties:
+
+```sh
+systemctl cat podman-bookorbit.service podman-bookorbit-db.service
+systemctl cat podman-miniflux.service podman-miniflux-db.service
+systemctl show podman-bookorbit.service -p Type -p NotifyAccess -p TimeoutStartUSec -p BindsTo -p After
+systemctl show podman-bookorbit-db.service -p Type -p NotifyAccess -p TimeoutStartUSec -p BindsTo -p After
+systemctl show podman-miniflux.service -p Type -p NotifyAccess -p TimeoutStartUSec -p After
+systemctl show podman-miniflux-db.service -p Type -p NotifyAccess -p TimeoutStartUSec -p BindsTo -p After
+```
+
+For the four Podman units, expect `Type=notify`, `NotifyAccess=all`, and the configured finite start timeouts. The persistent units should also show `BindsTo=workspace.mount` and an ordering dependency on `workspace.mount`. Their generated Podman start scripts should pass `--sdnotify=healthy`; CI checks both the generated unit text and start-script configuration.
+
 For diagnosis on Irkalla:
 
 ```sh
