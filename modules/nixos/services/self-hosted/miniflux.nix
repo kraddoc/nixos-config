@@ -50,6 +50,7 @@ in
         "${config.my.network.containerIngress.hostIPv4}:3003:8080"
       ];
       pull = "newer";
+      podman.sdnotify = "healthy";
       dependsOn = [ "miniflux-db" ];
       volumes = [
         "/run/secrets/miniflux-database-url:/run/secrets/database-url:ro"
@@ -63,10 +64,18 @@ in
         ADMIN_USERNAME = "admin";
         ADMIN_PASSWORD_FILE = "/run/secrets/admin-password";
       };
+      extraOptions = [
+        "--health-cmd=/usr/bin/miniflux -healthcheck auto"
+        "--health-interval=10s"
+        "--health-timeout=5s"
+        "--health-retries=3"
+        "--health-start-period=30s"
+      ];
     };
 
     containers.miniflux-db = {
       image = "docker.io/postgres:18";
+      podman.sdnotify = "healthy";
       volumes = [
         "/workspace/services/miniflux/db:/var/lib/postgresql"
         "/run/secrets/miniflux-postgres-password:/run/secrets/postgres-password:ro"
@@ -76,6 +85,13 @@ in
         POSTGRES_PASSWORD_FILE = "/run/secrets/postgres-password";
         POSTGRES_DB = "miniflux";
       };
+      extraOptions = [
+        "--health-cmd=pg_isready -U miniflux -d miniflux"
+        "--health-interval=10s"
+        "--health-timeout=5s"
+        "--health-retries=10"
+        "--health-start-period=30s"
+      ];
     };
   };
 
@@ -88,10 +104,17 @@ in
   systemd.services."podman-miniflux" = {
     after = [ "sops-install-secrets.service" ];
     requires = [ "sops-install-secrets.service" ];
+    serviceConfig.TimeoutStartSec = "300s";
   };
+
   systemd.services."podman-miniflux-db" = {
     after = [ "sops-install-secrets.service" ];
     requires = [ "sops-install-secrets.service" ];
+    unitConfig = {
+      RequiresMountsFor = "/workspace";
+      ConditionPathIsMountPoint = "/workspace";
+    };
+    serviceConfig.TimeoutStartSec = "180s";
   };
 
   systemd.services.miniflux-configure = {
