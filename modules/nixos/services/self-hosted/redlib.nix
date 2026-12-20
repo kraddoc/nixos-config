@@ -1,4 +1,4 @@
-_:
+_: 
 
 {
   virtualisation.podman.enable = true;
@@ -7,7 +7,10 @@ _:
     backend = "podman";
     containers.redlib = {
       image = "ghcr.io/nachtalb/redlib:latest";
-      ports = [ "3002:8080" ];
+      ports = [
+        "127.0.0.1:3002:8080"
+        "192.168.0.100:3002:8080"
+      ];
       pull = "newer";
       environment = {
         REDLIB_SFW_ONLY = "off";
