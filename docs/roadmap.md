@@ -182,7 +182,7 @@ Implemented on the feature branch:
 
 Not yet verified or implemented:
 
-- [x] Confirm CI passes formatting, static analysis, generated-unit assertions, evaluation, and the system toplevel build after the mount-lifecycle refinement (run 50648329324, 2026-12-20).
+- [x] Confirm CI passes formatting, static analysis, generated-unit assertions, evaluation, and the system toplevel build after the mount-lifecycle refinement (run 50653442235, 2026-12-20).
 - [x] Inspect the generated units on Irkalla: all four use `Type=notify`, `NotifyAccess=all`, and finite start timeouts; the three persistent units contain `BindsTo=workspace.mount`, `RequiresMountsFor=/workspace`, and `ConditionPathIsMountPoint=/workspace`.
 - [x] Verify on Irkalla that all four Podman health checks pass with the currently installed images and all four systemd units reach active/running state. Image IDs and digests remained unchanged during the controlled test.
 - [ ] Test Miniflux's first-time PostgreSQL initialization and application migrations against an isolated disposable data set. The live instance reported migrations current (`137/137`); this does not test a fresh database.
