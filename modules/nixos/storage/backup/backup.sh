@@ -110,10 +110,8 @@ show_repository_status() {
     echo "Repository:       Status unavailable (could not establish journal cursor)."
     return
   fi
-  if ! run_privileged systemctl start rustic-backup-status.service; then
-    echo "Repository:       Unavailable (snapshot query failed)."
-    return
-  fi
+  status_result=0
+  run_privileged systemctl start rustic-backup-status.service || status_result=$?
   log="$(run_privileged journalctl -u rustic-backup-status.service --after-cursor="$cursor" -o cat --no-pager 2>/dev/null || true)"
   summary="$(sed -n 's/^SNAPSHOT_SUMMARY //p' <<< "$log" | tail -n 1)"
   capacity="$(sed -n 's/^Filen capacity (status): //p' <<< "$log" | tail -n 1)"
@@ -123,7 +121,7 @@ show_repository_status() {
     if [[ "$capacity" =~ \(([0-9]+)%\ free\) ]]; then
       free_percent="${BASH_REMATCH[1]}"
       if (( free_percent < 10 )); then state=critical
-      elif (( free_percent < 20 )); then state=failed
+      elif (( free_percent < 20 )); then state=warning
       elif (( free_percent < 50 )); then state=notice
       else state=healthy
       fi
@@ -145,7 +143,11 @@ show_repository_status() {
     done <<< "$warnings"
   fi
   if [[ -z "$summary" ]] || ! jq -e 'has("count") and has("latest_id") and has("latest_time")' <<< "$summary" >/dev/null 2>&1; then
-    print_status warning "Snapshots" "Snapshot summary unavailable"
+    if (( status_result != 0 )); then
+      print_status warning "Snapshots" "Repository query failed"
+    else
+      print_status warning "Snapshots" "Snapshot summary unavailable"
+    fi
     return
   fi
   print_status success "Snapshots" "$(jq -r '.count' <<< "$summary")"
@@ -285,12 +287,12 @@ show_status() {
   show_timer_status rustic-backup-check.timer "Check timer"
 
   echo
+  section "STORAGE"
+  show_repository_status
+
   section "MAINTENANCE"
   show_unit_result rustic-backup-prune.service "Last prune"
   show_unit_result rustic-backup-check.service "Last integrity check"
-
-  section "STORAGE"
-  show_repository_status
 }
 
 show_help() {
