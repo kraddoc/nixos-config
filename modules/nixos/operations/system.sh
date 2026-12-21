@@ -130,6 +130,8 @@ rollback_system() {
     local rows current
     rows="$(nix-env --profile "$SYSTEM_PROFILE" --list-generations)"
     grep -Eq "^[[:space:]]*${generation}[[:space:]]" <<<"$rows" || fail "system generation $generation is not installed."
+    [[ -x "$SYSTEM_PROFILE-${generation}-link/bin/switch-to-configuration" ]] ||
+      fail "generation $generation does not have a usable system closure."
     current="$(awk '$4 == "(current)" { print $1 }' <<<"$rows")"
     [[ "$generation" != "$current" ]] || fail "generation $generation is already current."
     echo "System generation $generation will be activated and made the boot default."
