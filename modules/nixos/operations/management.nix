@@ -14,6 +14,7 @@ let
       pkgs.jq
       pkgs.gnugrep
       pkgs.nh
+      pkgs.nvd
       pkgs.nix
       pkgs.systemd
       pkgs.util-linux
