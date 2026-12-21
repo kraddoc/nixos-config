@@ -10,7 +10,7 @@ Backups use Rustic with rclone's Filen backend and the repository:
 rclone:filen:Backups/irkalla
 ```
 
-The Filen account has a 10 GB quota. The maintainer's latest usage estimate was approximately 20 KB, so capacity is not currently a concern. Check usage manually during routine maintenance; revisit retention or storage capacity if growth warrants it. No quota-monitoring automation is configured or needed at current usage.
+The Filen account has a 10 GB quota. The maintainer's latest usage estimate was approximately 20 KB, so capacity is not currently a concern. After each successful backup, the runner queries quota usage through rclone and reports used, total, free, and percentage. It warns when at least 5 GiB is used or at least 50% of the quota is consumed. The check is informational only: if Filen's quota query is unavailable or returns unexpected data, the backup remains successful and a warning is logged. This is a per-backup check, not continuous quota monitoring.
 
 ## Backup scope
 
@@ -66,7 +66,7 @@ Run the following as your normal user. The `backup` command requests administrat
 
 | Command | Behavior |
 |---|---|
-| `backup now` | Run a full backup immediately, then show backup history and timer state. |
+| `backup now` | Run a full backup immediately, report the Filen quota check, then show backup history and timer state. |
 | `backup status` | Show recent backup attempts, backup freshness, timer state and last/next triggers, latest prune and integrity-check results, and a live read-only repository/snapshot summary. |
 | `backup restore` | List snapshots, select one, and restore it to `/var/lib/rustic-restores/<snapshot-id>`. |
 | `backup prune` | Preview the retention plan, list snapshots that would be removed, and ask for confirmation before applying it. |
@@ -163,7 +163,7 @@ A recovery exercise on an empty NixOS machine successfully retrieved the remote 
 
 This does not establish a complete, automated rebuild of all services or prove application-level startup against the recovered databases. The exercise validated retrieval and restoration; application cutover remains an operator task.
 
-The configured backup and weekly prune timers have been enabled on `irkalla` and confirmed working by the maintainer.
+The configured backup and weekly prune timers have been enabled on `irkalla` and confirmed working by the maintainer. The post-backup quota check uses the pinned rclone Filen backend's account-usage endpoint.
 
 ## Recovery quick reference
 
