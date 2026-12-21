@@ -238,11 +238,20 @@ evaluation and build checks, open and merge a pull request, then run
 `system switch` on Irkalla. Verify the resulting generation and service
 health after activation. CI never runs update, switch, rollback, or cleanup.
 
+The previous Home Manager setting scheduled a user-level `nh clean user`
+operation with `--keep-since 4d --keep 5`; it cleaned the user's profiles,
+not the system profile. The removed `nxcl` alias was different: it ran
+`nh clean all --keep 5`, targeting all profiles but without the four-day age
+protection. The new `system clean` deliberately targets all profiles and
+combines both retention limits (`--keep-since 4d --keep 5`). It is manual and
+requires preview plus explicit confirmation; the old automatic user cleanup
+timer is removed.
+
 The cleanup implementation uses `nh` internally because its cleanup operation
 also manages profile generations and auxiliary GC roots; native
 `nix-collect-garbage` alone does not provide the same root-management
-behavior. The Home Manager `nh` configuration and its automatic cleanup timer
-are removed. Use `system clean`, not `nh`, as the operator interface.
+behavior. The Home Manager `nh` configuration is removed. Use `system clean`,
+not `nh`, as the operator interface.
 
 ## Unified operational status
 

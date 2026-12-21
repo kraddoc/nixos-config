@@ -31,7 +31,7 @@ Commands:
   clean                  Preview cleanup using the configured retention policy
   clean --apply          Confirm and execute cleanup
 
-Cleanup retains five generations and all generations newer than four days.
+Cleanup targets all profiles, retaining five generations per profile and all generations newer than four days.
 HELP
 }
 
@@ -147,7 +147,7 @@ clean_system() {
   fi
   if [[ "$apply" == true ]]; then run_root clean --apply; else run_root clean; fi
   if [[ "$apply" == false ]]; then
-    echo "Cleanup preview: retain five generations and all generations newer than four days."
+    echo "Cleanup preview: all profiles; retain five generations per profile and all generations newer than four days."
     nh clean all --keep-since 4d --keep 5 --dry
     echo "No changes made. Run 'system clean --apply' after reviewing the preview."
     return

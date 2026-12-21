@@ -8,7 +8,7 @@
 
 The repository already provides project-native operational commands for system status, service lifecycle management, and backups. NixOS maintenance was instead exposed through Home Manager's `nh` module and shell aliases. In particular, the `nxupd` alias combined flake input updates with system activation, bypassing the repository's feature-branch, pull-request, and CI workflow.
 
-The existing cleanup configuration retained five generations and generations newer than four days. The cleanup implementation also manages profile generations and auxiliary garbage-collection roots, not merely unreachable store paths.
+The Home Manager setting scheduled `nh clean user --keep-since 4d --keep 5`, which applied to user profiles. The separate `nxcl` alias ran `nh clean all --keep 5`, which targeted all profiles without the age limit. The cleanup implementation also manages profile generations and auxiliary garbage-collection roots, not merely unreachable store paths.
 
 ## Decision
 
@@ -23,7 +23,7 @@ Expose NixOS maintenance through the existing `system` CLI:
 
 Remove the `nxsw`, `nxupd`, and `nxcl` aliases and the Home Manager `programs.nh` configuration. Retain `nh` only as an internal cleanup implementation dependency because its cleanup operation manages auxiliary GC roots as well as profile generations and store garbage collection. The automatic Home Manager cleanup timer is removed; cleanup becomes an explicit operator action.
 
-Preserve the cleanup policy of five generations plus all generations newer than four days. Do not conflate Nix profile generations, systemd-boot entries, and store garbage collection.
+Make `system clean` a deliberate, manual all-profile cleanup using both existing retention bounds: keep five generations per profile and all generations newer than four days. Preview first and require exact interactive confirmation before applying. This combines the more conservative retention limits while removing the automatic Home Manager user-only cleanup timer. Do not conflate Nix profile generations, systemd-boot entries, and store garbage collection.
 
 ## Alternatives
 
