@@ -219,23 +219,42 @@ system clean --apply
   `origin/main`, runs `nix flake update`, and verifies that the only change
   is `flake.lock`. It then runs the same generated-container unit check used
   by CI, followed by `nix flake check --print-build-logs` (formatting,
-  Statix, Deadnix, and the Irkalla system build). After successful validation,
-  it displays the lockfile diff, commits it, and pushes the branch using
-  ordinary Git. The command prints a GitHub compare URL to open a pull request
-  in the browser. It does not use or require the GitHub CLI, create a pull
-  request through an API, merge anything, or activate the configuration.
+  Statix, Deadnix, and the Irkalla system build). It then runs
+  `nh os build "$SYSTEM_FLAKE_DIR" -H irkalla --diff always` to build the
+  proposed system and display package additions, removals, and version changes
+  against the installed generation. The comparison uses nh's built-in diff
+  support (powered by dix); it is not inferred from the lockfile alone. The
+  build runs from a temporary working directory so nh's `result` symlink does
+  not pollute the configuration repository. The proposed closure is built but
+  never activated by this step. After showing the package and lockfile diffs,
+  the command asks for explicit approval before committing
+  and pushing the branch. Declining preserves the update branch and lockfile
+  for inspection without committing or pushing. After approval, it pushes the
+  branch using ordinary Git and prints a GitHub compare URL to open a pull
+  request in the browser. It does not use or require the GitHub CLI, create a
+  pull request through an API, merge anything, or activate the configuration.
 - **update --lock-only** retains the previous manual behavior: run
   `nix flake update` on an existing non-`main` branch after checking that
   `flake.lock` has no staged or unstaged changes. It does not validate,
   commit, or push.
-- If input updating or validation fails, the new branch and its changes are
-  preserved for inspection; the command does not silently discard work. If
-  pushing fails, the validated commit remains local. If there are no lockfile
-  changes, the empty branch is removed and no PR is proposed.
+- If input updating, validation, building, or package comparison fails, the
+  temporary build directory is removed and the new branch and its changes are
+  preserved for inspection; the command does not silently discard work.
+  Declining the post-preview confirmation also
+  preserves the branch without committing or pushing. If pushing fails, the
+  validated commit remains local. If there are no lockfile changes, the empty
+  branch is removed and no PR is proposed.
 - **build** builds `nixosConfigurations.irkalla` from the current checkout
   without activation.
-- **switch** builds and activates that same checkout. It never updates flake
-  inputs implicitly and requires privilege escalation.
+- **switch** builds and activates that same checkout. Before activation,
+  `nh os switch "$SYSTEM_FLAKE_DIR" -H irkalla --diff always` displays package
+  additions, removals, and version changes against the installed generation.
+  This uses nh's built-in diff support (powered by dix), so the comparison is
+  based on the proposed system closure rather than the lockfile diff. The
+  command runs from a temporary working directory so nh's `result` symlink
+  does not pollute the repository. The package preview is shown before the
+  activation step; the command never updates flake inputs implicitly and
+  requires privilege escalation.
 - **generations** lists generations in the root-owned NixOS system profile.
   The command uses the system CLI's sudo wrapper because Nix needs write access
   to the profile lock even for this listing operation. A profile generation
@@ -279,7 +298,11 @@ The cleanup implementation uses `nh` internally because its cleanup operation
 also manages profile generations and auxiliary GC roots; native
 `nix-collect-garbage` alone does not provide the same root-management
 behavior. The Home Manager `nh` configuration is removed. Use `system clean`,
-not `nh`, as the operator interface.
+not `nh`, as the operator interface. The package remains a runtime dependency
+of the system CLI for this cleanup backend and for package-diff previews in
+`system update` and `system switch`. Update uses `nh os build --diff always`
+to build and compare the proposed system without activating it; switch uses
+`nh os switch --diff always` to show the same comparison before activation.
 
 ## Unified operational status
 

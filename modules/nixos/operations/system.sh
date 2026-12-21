@@ -108,8 +108,9 @@ update_workflow() {
   require_flake
   command -v git >/dev/null 2>&1 || fail "git is unavailable."
   command -v nix >/dev/null 2>&1 || fail "nix is unavailable."
+  command -v nh >/dev/null 2>&1 || fail "nh is unavailable."
 
-  local branch status counts ahead behind remote_branch compare_branch
+  local branch status counts ahead behind remote_branch compare_branch build_dir answer
   branch="$(git -C "$SYSTEM_FLAKE_DIR" branch --show-current)" ||
     fail "cannot determine the current Git branch."
   [[ "$branch" == main ]] ||
@@ -190,6 +191,27 @@ update_workflow() {
     return 1
   fi
 
+  [[ -e /run/current-system ]] || {
+    echo "/run/current-system is unavailable; cannot compare against the installed system." >&2
+    echo "The branch and lockfile are preserved: $branch" >&2
+    return 1
+  }
+
+  section "PACKAGE CHANGES: INSTALLED SYSTEM -> PROPOSED SYSTEM"
+  echo "Building the proposed Irkalla system and comparing packages with the installed generation..."
+  build_dir="$(mktemp -d "${TMPDIR:-/tmp}/system-update-build.XXXXXX")" || {
+    echo "Could not create a temporary build directory. The branch and lockfile are preserved: $branch" >&2
+    return 1
+  }
+  if ! (
+    trap 'rm -rf -- "$build_dir"' EXIT
+    cd "$build_dir"
+    nh os build "$SYSTEM_FLAKE_DIR" -H irkalla --diff always
+  ); then
+    echo "System build or package comparison failed. The branch and lockfile are preserved: $branch" >&2
+    return 1
+  fi
+
   git -C "$SYSTEM_FLAKE_DIR" diff --check ||
     fail "whitespace validation failed; the branch is preserved: $branch"
 
@@ -197,6 +219,21 @@ update_workflow() {
   echo "Validated flake.lock update:"
   git -C "$SYSTEM_FLAKE_DIR" --no-pager diff --stat -- flake.lock
   git -C "$SYSTEM_FLAKE_DIR" --no-pager diff -- flake.lock
+
+  [[ -t 0 ]] || {
+    echo "An interactive terminal is required to approve committing and pushing this update." >&2
+    echo "The branch and lockfile are preserved for inspection: $branch" >&2
+    return 1
+  }
+  printf '\nCommit and push this update branch? [y/N] '
+  IFS= read -r answer
+  case "$answer" in
+    y|Y|yes|YES|Yes) ;;
+    *)
+      echo "Cancelled. No commit or push was made; the branch is preserved: $branch"
+      return 0
+      ;;
+  esac
 
   git -C "$SYSTEM_FLAKE_DIR" add -- flake.lock
   git -C "$SYSTEM_FLAKE_DIR" commit -m "chore: update flake inputs" ||
@@ -226,9 +263,21 @@ build_system() {
 switch_system() {
   require_flake
   run_root switch
-  [[ -x "$NIXOS_REBUILD" ]] || fail "nixos-rebuild is unavailable at $NIXOS_REBUILD."
-  echo "Activating checked-out configuration $SYSTEM_FLAKE_DIR#irkalla. Flake inputs will not be updated."
-  "$NIXOS_REBUILD" switch --flake "$SYSTEM_FLAKE_DIR#irkalla"
+  command -v nh >/dev/null 2>&1 || fail "nh is unavailable."
+  [[ -e /run/current-system ]] || fail "/run/current-system is unavailable; cannot compare against the installed system."
+
+  local build_dir
+  echo "Building and previewing package changes for $SYSTEM_FLAKE_DIR#irkalla..."
+  build_dir="$(mktemp -d "${TMPDIR:-/tmp}/system-switch-build.XXXXXX")" ||
+    fail "could not create a temporary build directory."
+  if ! (
+    trap 'rm -rf -- "$build_dir"' EXIT
+    cd "$build_dir"
+    nh os switch "$SYSTEM_FLAKE_DIR" -H irkalla --diff always
+  ); then
+    echo "System build, package comparison, or activation failed." >&2
+    return 1
+  fi
   echo "System activation completed. Verify the active generation and service health."
 }
 rollback_system() {
