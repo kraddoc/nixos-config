@@ -1,6 +1,8 @@
-## Change log
+# Roadmap history
 
 | Date | Update |
+|---|---|
+| 2026-12-21 | Split the monolithic roadmap into an index and individual phase documents; added the Phase 7 Maintenance & Recovery Readiness plan. |
 |---|---|
 | 2026-12-20 | Initial persistent roadmap created from the system-update handoff and reconciled with the repository documentation and current default-branch state. |
 | 2026-12-20 | Phase 4 implementation started: named flake checks, GitHub Actions validation, pinned action updates, and aligned local documentation added on a feature branch. |
