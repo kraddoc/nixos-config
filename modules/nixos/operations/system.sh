@@ -142,8 +142,12 @@ rollback_system() {
 }
 clean_system() {
   local apply=false
-  if [[ "${1:-}" == --apply ]]; then apply=true
-  elif [[ "$#" -ne 0 ]]; then usage >&2; exit 2
+  if [[ "${1:-}" == --apply ]]; then
+    [[ "$#" -eq 1 ]] || { usage >&2; exit 2; }
+    apply=true
+  elif [[ "$#" -ne 0 ]]; then
+    usage >&2
+    exit 2
   fi
   if [[ "$apply" == true ]]; then run_root clean --apply; else run_root clean; fi
   if [[ "$apply" == false ]]; then
