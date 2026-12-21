@@ -214,9 +214,12 @@ show_status() {
 
     first_index=$(printf '%s\n' "${runs[@]}" | wc -l)
     first_index=$((first_index - 1))
-    last_index=$((first_index > 4 ? first_index - 4 : 0))
+    last_index=$((first_index > 2 ? first_index - 2 : 0))
 
-    for ((i = first_index; i >= last_index; i--)); do
+    if (( first_index == 0 )); then
+      print_status info "History" "No earlier backup attempts"
+    fi
+    for ((i = first_index - 1; i >= last_index; i--)); do
       IFS=$'\t' read -r started_us finished_us result <<< "${runs[$i]}"
       case "$result" in
         SUCCESS)
