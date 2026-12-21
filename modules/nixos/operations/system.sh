@@ -108,8 +108,9 @@ update_workflow() {
   require_flake
   command -v git >/dev/null 2>&1 || fail "git is unavailable."
   command -v nix >/dev/null 2>&1 || fail "nix is unavailable."
+  command -v nvd >/dev/null 2>&1 || fail "nvd is unavailable."
 
-  local branch status counts ahead behind remote_branch compare_branch
+  local branch status counts ahead behind remote_branch compare_branch new_system answer
   branch="$(git -C "$SYSTEM_FLAKE_DIR" branch --show-current)" ||
     fail "cannot determine the current Git branch."
   [[ "$branch" == main ]] ||
@@ -189,6 +190,42 @@ update_workflow() {
     echo "Flake checks failed. The branch and lockfile are preserved: $branch" >&2
     return 1
   fi
+
+  echo "Building the proposed Irkalla system closure for a package comparison..."
+  if ! new_system="$(nix build --no-link --print-out-paths "$SYSTEM_FLAKE_DIR#nixosConfigurations.irkalla.config.system.build.toplevel")"; then
+    echo "Could not build the proposed system closure. The branch and lockfile are preserved: $branch" >&2
+    return 1
+  fi
+  [[ -n "$new_system" && -e "$new_system" ]] || {
+    echo "Nix did not return a usable system closure. The branch and lockfile are preserved: $branch" >&2
+    return 1
+  }
+  [[ -e /run/current-system ]] || {
+    echo "/run/current-system is unavailable; cannot compare against the installed system." >&2
+    echo "The branch and lockfile are preserved: $branch" >&2
+    return 1
+  }
+
+  section "PACKAGE CHANGES: INSTALLED SYSTEM -> PROPOSED SYSTEM"
+  if ! nvd diff /run/current-system "$new_system"; then
+    echo "Package comparison failed. The branch and lockfile are preserved: $branch" >&2
+    return 1
+  fi
+
+  [[ -t 0 ]] || {
+    echo "An interactive terminal is required to approve committing and pushing this update." >&2
+    echo "The branch and lockfile are preserved for inspection: $branch" >&2
+    return 1
+  }
+  printf '\nCommit and push this update branch? [y/N] '
+  IFS= read -r answer
+  case "$answer" in
+    y|Y|yes|YES|Yes) ;;
+    *)
+      echo "Cancelled. No commit or push was made; the branch is preserved: $branch"
+      return 0
+      ;;
+  esac
 
   git -C "$SYSTEM_FLAKE_DIR" diff --check ||
     fail "whitespace validation failed; the branch is preserved: $branch"
