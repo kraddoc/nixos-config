@@ -117,29 +117,40 @@ switch_system() {
   echo "System activation completed. Verify the active generation and service health."
 }
 rollback_system() {
-  local generation="${1:-}"
+  local generation="${1:-}" rows current confirmation
   run_root rollback "$generation"
   [[ -e "$SYSTEM_PROFILE" ]] || fail "system profile not found: $SYSTEM_PROFILE"
+
+  rows="$(nix-env --profile "$SYSTEM_PROFILE" --list-generations)"
+  current="$(awk '$4 == "(current)" { print $1 }' <<<"$rows")"
+  [[ -n "$current" ]] || fail "cannot determine the current system generation."
+
   if [[ -z "$generation" ]]; then
-    echo "The previous NixOS generation will be activated and made the boot default."
-    show_generations
-    confirm_exact "ROLLBACK PREVIOUS"
-    "$NIXOS_REBUILD" switch --rollback
+    generation="$(awk -v current="$current" '
+      $1 ~ /^[0-9]+$/ {
+        if ($1 == current) { print previous; exit }
+        previous = $1
+      }
+    ' <<<"$rows")"
+    [[ -n "$generation" ]] || fail "no previous installed system generation is available."
+    confirmation="ROLLBACK PREVIOUS"
+    echo "Previous installed generation $generation will be activated and made the boot default."
   else
     [[ "$generation" =~ ^[0-9]+$ ]] || fail "generation must be a positive integer."
-    local rows current
-    rows="$(nix-env --profile "$SYSTEM_PROFILE" --list-generations)"
-    grep -Eq "^[[:space:]]*${generation}[[:space:]]" <<<"$rows" || fail "system generation $generation is not installed."
-    [[ -x "$SYSTEM_PROFILE-${generation}-link/bin/switch-to-configuration" ]] ||
-      fail "generation $generation does not have a usable system closure."
-    current="$(awk '$4 == "(current)" { print $1 }' <<<"$rows")"
-    [[ "$generation" != "$current" ]] || fail "generation $generation is already current."
+    confirmation="ROLLBACK GENERATION $generation"
     echo "System generation $generation will be activated and made the boot default."
-    show_generations
-    confirm_exact "ROLLBACK GENERATION $generation"
-    nix-env --profile "$SYSTEM_PROFILE" --switch-generation "$generation"
-    "$SYSTEM_PROFILE/bin/switch-to-configuration" switch
   fi
+
+  grep -Eq "^[[:space:]]*${generation}[[:space:]]" <<<"$rows" || fail "system generation $generation is not installed."
+  [[ -x "$SYSTEM_PROFILE-${generation}-link/bin/switch-to-configuration" ]] ||
+    fail "generation $generation does not have a usable system closure."
+  [[ "$generation" != "$current" ]] || fail "generation $generation is already current."
+
+  show_generations
+  confirm_exact "$confirmation"
+  nix-env --profile "$SYSTEM_PROFILE" --switch-generation "$generation"
+  "$SYSTEM_PROFILE/bin/switch-to-configuration" switch
+
   echo "Rollback command completed. Verify the active generation and system health."
 }
 clean_system() {
