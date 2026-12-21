@@ -70,13 +70,13 @@ let
     export RUSTIC_CACHE_DIR="/var/cache/rustic"
 
     check_filen_storage() {
-      local stage="$1" include_repository_size="${2:-false}"
+      local stage="$1" include_repository_size="''${2:-false}"
       local quota_json total used free free_percent repository_json repository_bytes repository_count
 
       # This measures the entire Filen account, including files unrelated to
       # Rustic. Quota lookup is informational and must never block a backup.
       if ! quota_json="$("${pkgs.rclone}/bin/rclone" about filen: --json 2>/dev/null)"; then
-        echo "WARNING: Could not query Filen account capacity during the ${stage} check." >&2
+        echo "WARNING: Could not query Filen account capacity during the ''${stage} check." >&2
         return 0
       fi
 
