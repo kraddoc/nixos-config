@@ -40,7 +40,7 @@ When updating the roadmap:
 | 4 | CI and configuration validation | Complete |
 | 5 | Service lifecycle and management | Complete |
 | 6 | Operational visibility | Complete |
-| 7 | Maintenance and recovery readiness | In progress |
+| 7 | Maintenance and recovery readiness | Complete |
 | 8 | Security audit | Planned |
 | 9 | Hardware and storage resilience | Planned |
 
