@@ -221,8 +221,12 @@ system clean --apply
   to the profile lock even for this listing operation. A profile generation
   is not proof that its corresponding systemd-boot entry and ESP files are
   present or bootable; inspect the bootloader separately.
-- **rollback** activates the previous generation. Supplying a generation
-  number selects that installed generation explicitly. Both forms require
+- **rollback** activates the previous installed generation. The command
+  resolves that generation from the system profile's generation list; supplying
+  a generation number selects an installed generation explicitly. Both forms
+  use the selected generation's own `switch-to-configuration` executable to
+  activate it and update the boot default, without evaluating the current
+  configuration or relying on legacy `NIX_PATH` entries. Both forms require
   typing the requested confirmation phrase. A rollback changes the active
   system and boot default; it does not restore application data or reverse
   database migrations.
