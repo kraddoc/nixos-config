@@ -152,6 +152,9 @@ let
         ${pkgs.rustic}/bin/rustic -P backup snapshots --all
         ;;
       status)
+        # Capacity is independent of Rustic snapshot metadata: report it even
+        # when the repository query fails.
+        check_filen_storage "status" true
         snapshot_json="$("${pkgs.rustic}/bin/rustic" -P backup snapshots --json)"
         summary="$(printf '%s\n' "$snapshot_json" | "${pkgs.jq}/bin/jq" -cs '
           [
@@ -323,7 +326,7 @@ in
     };
 
     systemd.services.rustic-backup-status = {
-      description = "Query Rustic backup repository status";
+      description = "Query Filen storage and Rustic repository status";
       after = [ "sops-install-secrets.service" ];
       requires = [ "sops-install-secrets.service" ];
       path = [
