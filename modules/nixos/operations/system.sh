@@ -212,6 +212,14 @@ update_workflow() {
     return 1
   fi
 
+  git -C "$SYSTEM_FLAKE_DIR" diff --check ||
+    fail "whitespace validation failed; the branch is preserved: $branch"
+
+  echo
+  echo "Validated flake.lock update:"
+  git -C "$SYSTEM_FLAKE_DIR" --no-pager diff --stat -- flake.lock
+  git -C "$SYSTEM_FLAKE_DIR" --no-pager diff -- flake.lock
+
   [[ -t 0 ]] || {
     echo "An interactive terminal is required to approve committing and pushing this update." >&2
     echo "The branch and lockfile are preserved for inspection: $branch" >&2
@@ -226,14 +234,6 @@ update_workflow() {
       return 0
       ;;
   esac
-
-  git -C "$SYSTEM_FLAKE_DIR" diff --check ||
-    fail "whitespace validation failed; the branch is preserved: $branch"
-
-  echo
-  echo "Validated flake.lock update:"
-  git -C "$SYSTEM_FLAKE_DIR" --no-pager diff --stat -- flake.lock
-  git -C "$SYSTEM_FLAKE_DIR" --no-pager diff -- flake.lock
 
   git -C "$SYSTEM_FLAKE_DIR" add -- flake.lock
   git -C "$SYSTEM_FLAKE_DIR" commit -m "chore: update flake inputs" ||
