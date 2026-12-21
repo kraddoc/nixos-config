@@ -18,7 +18,7 @@ let
   runner = pkgs.writeShellScript "rustic-backup-runner" ''
     set -euo pipefail
 
-    mode="''${1:?Expected init, test, restore-test, snapshots, check, or backup}"
+    mode="''${1:?Expected init, test, restore-test, snapshots, status, check, or backup}"
     exec 9>/run/lock/rustic-backup.lock
     if ! ${pkgs.util-linux}/bin/flock -n 9; then
       echo "Another Rustic operation is already running; wait for it to finish." >&2
@@ -90,6 +90,26 @@ let
       snapshots)
         ${pkgs.rustic}/bin/rustic -P backup snapshots --all
         ;;
+      status)
+        snapshot_json="$("${pkgs.rustic}/bin/rustic" -P backup snapshots --all --json)"
+        summary="$(printf '%s\n' "$snapshot_json" | "${pkgs.jq}/bin/jq" -cs '
+          [
+            .[]
+            | if type == "array" then .[]
+              elif type == "object" and (.snapshots | type) == "array" then .snapshots[]
+              else .
+              end
+          ]
+          | sort_by(.time // .timestamp // "")
+          | . as $items
+          | {
+              count: ($items | length),
+              latest_id: (($items | last // {}).id // ($items | last // {}).snapshot_id // "none"),
+              latest_time: (($items | last // {}).time // ($items | last // {}).timestamp // "unknown")
+            }
+        ')"
+        printf 'SNAPSHOT_SUMMARY %s\n' "$summary"
+        ;;
       check)
         ${pkgs.rustic}/bin/rustic -P backup check
         ;;
@@ -135,7 +155,7 @@ in
     timer.enable = lib.mkOption {
       type = lib.types.bool;
       default = false;
-      description = "Enable daily backups and weekly retention pruning after a successful restore test.";
+      description = "Enable scheduled backups, pruning, and integrity checks after a successful restore test.";
     };
   };
 
@@ -231,6 +251,22 @@ in
       };
     };
 
+    systemd.services.rustic-backup-status = {
+      description = "Query Rustic backup repository status";
+      after = [ "sops-install-secrets.service" ];
+      requires = [ "sops-install-secrets.service" ];
+      path = [
+        pkgs.coreutils
+        pkgs.diffutils
+        pkgs.jq
+        pkgs.rclone
+      ];
+      serviceConfig = commonServiceConfig // {
+        ExecStart = "${runner} status";
+        TimeoutStartSec = "10min";
+      };
+    };
+
     systemd.services.rustic-backup-check = {
       description = "Check Rustic backup repository integrity";
       after = [ "sops-install-secrets.service" ];
@@ -297,6 +333,16 @@ in
         Persistent = true;
         RandomizedDelaySec = "30m";
         Unit = "rustic-backup.service";
+      };
+    };
+
+    systemd.timers.rustic-backup-check = lib.mkIf cfg.timer.enable {
+      wantedBy = [ "timers.target" ];
+      timerConfig = {
+        OnCalendar = "Sat *-*-* 06:00:00";
+        Persistent = true;
+        RandomizedDelaySec = "30m";
+        Unit = "rustic-backup-check.service";
       };
     };
 

@@ -38,8 +38,8 @@ When updating this file:
 | 2 | Backups and disaster recovery | Complete |
 | 3 | Network hardening | Complete |
 | 4 | CI and configuration validation | Complete |
-| 5 | Service lifecycle and management | In progress |
-| 6 | Operational visibility | Pending |
+| 5 | Service lifecycle and management | Complete |
+| 6 | Operational visibility | In progress |
 
 ---
 
@@ -164,7 +164,7 @@ Before this phase, the formatter and static-analysis tools were not declared as 
 
 ## Phase 5 — Service lifecycle and management
 
-**Status: In progress**
+**Status: Complete**
 
 The first implementation slice was merged in PR [#10 — Improve container readiness and storage dependencies](https://github.com/kraddoc/nixos-config/pull/10), merge commit `0b18fae00b6d5c0fc74742a939681ec428e35082`, and the maintainer confirmed the merged configuration was switched on Irkalla (2026-12-20). A controlled `nixos-rebuild test` activation and runtime verification preceded the merge; the permanent switch is now also confirmed.
 
@@ -195,13 +195,12 @@ Evidence and remaining checks:
 - [x] Separate explicit image acquisition from ordinary service restarts: retain floating tags, use `pull = "missing"`, and document the operator-controlled update workflow in [System operations](operations.md#service-lifecycle-and-image-management) and [ADR-0011](decisions/0011-explicit-container-image-updates.md).
 - [x] Document pre-change Rustic backups, database update safeguards, application rollback limitations, and the separation between `services` and `nxupd`.
 - [x] Complete PR CI: generated systemd-unit assertions, formatting, static analysis, evaluation, and the Irkalla system toplevel build passed on PR run [50670692955](https://github.com/kraddoc/nixos-config/actions/runs/50670692955) (2026-12-20).
-- [ ] Complete maintainer review of the generated service manifest, CLI behavior, and final documentation.
-- [ ] After merge and separately authorized host activation, verify `services status` and `services check` on Irkalla. Do not perform live image updates as part of activation verification.
+- [x] Complete maintainer review of the generated service manifest, CLI behavior, and final documentation.
+- [x] Merge PR #13 (`5f299c98a869fbb523adbfca4a411de0e6232eb8`) and activate the configuration on Irkalla.
+- [x] Verify `services status` and `services check` on Irkalla: BookOrbit, BookOrbit DB, Miniflux, and Miniflux DB are active/running/healthy; Redlib is active/running without a native health check. No live image update was performed as part of activation verification.
 
 ### Remaining investigation areas
 
-- Review the generated service manifest and CLI behavior before merge.
-- Verify status and health-check reporting after the CLI is activated on Irkalla.
 - Optional operational follow-up, not a Phase 5 completion gate: exercise an application update/rollback during a separately scheduled maintenance window. The command-mock tests and CI validate the implementation without introducing a live image change.
 - Keep database major-version changes and database restore/cutover as separately planned maintenance operations.
 
@@ -216,26 +215,28 @@ Do not change container update policy or persistent service data behavior implic
 
 ## Phase 6 — Operational visibility
 
-**Status: Pending**
+**Status: In progress**
 
-Evaluate concrete visibility gaps before adding monitoring infrastructure.
+The runtime audit found no failed units, healthy capacity on `/` and `/workspace`, persistent journaling, and successful backup and prune operations. The Rustic integrity-check service worked when invoked manually but had no recurring timer. No monitoring stack or journal-retention changes are warranted.
 
-Potential investigation areas:
+### Approved implementation
 
-- [ ] Backup status reporting, including failed and missed scheduled runs.
-- [ ] Service status and relevant system health information.
-- [ ] Visibility of failures and missed scheduled operations.
-- [ ] Journal access, useful log context, and log retention.
-- [ ] Lightweight monitoring or notifications, only where they solve a demonstrated problem.
-- [ ] Operational commands that summarize the state of important system components.
+- [x] Add a read-only `system status` overview for failed units, storage/mounts, containers, backups, and journal usage.
+- [x] Extend `backup status` with backup freshness, timer state/last/next triggers, last prune and integrity-check outcomes, repository availability, snapshot count, and latest snapshot.
+- [x] Schedule the existing Rustic integrity-check service weekly with a persistent systemd timer.
+- [x] Update operational and backup documentation; record the architecture in [ADR-0012](decisions/0012-operational-visibility.md).
+- [ ] Run formatting, static analysis, flake evaluation/build, and PR CI.
+- [ ] Review the generated timer and CLI behavior on the PR before merge.
+- [ ] After merge and separately authorized activation, verify `system status`, `backup status`, and the integrity-check timer on Irkalla.
 
 ### Completion criteria
 
-- Important failures are discoverable.
-- Backup and service health can be checked easily.
+- Important failures are discoverable without assembling multiple commands.
+- Backup freshness, schedule, repository access, and maintenance outcomes are visible.
+- The integrity check runs automatically and its result is inspectable.
 - Operational information is useful without unnecessary maintenance overhead.
 
-Prefer existing systemd, journal, and backup mechanisms when they adequately solve the problem. Any new monitoring service should justify its own persistence, maintenance, security, and failure modes.
+The implementation deliberately reuses systemd, the journal, Podman, Rustic, and the existing specialized CLIs. No monitoring daemon, database, metrics collector, notification service, or journald retention policy is introduced.
 
 ---
 
@@ -261,4 +262,6 @@ These items are deliberately not independent phases:
 | 2026-12-20 | PR #8 merged as `f027871d3bcd4641b180881ce971015604c546cd`; post-merge CI run 50635068870 passed all four checks, and `Nix flake checks` was made a required check in the active Default ruleset. Phase 4 marked complete. |
 | 2026-12-20 | ADR-0009 records the automated flake-validation and required-CI-merge-gate decision. |
 | 2026-12-20 | Phase 5 readiness slice merged as PR #10 (`0b18fae`); maintainer confirmed permanent switch on Irkalla. PR #11 merged the roadmap correction as `6602e52`. Controlled runtime verification confirmed health checks and mount/network dependencies. Fresh Miniflux PostgreSQL initialization and migrations passed at schema version 137, including first-admin persistence after restart. BookOrbit fresh PostgreSQL 16 initialization and migrations passed with 185 migration records and 198 application tables. Both tests used local images and disposable data, without touching production data or service units. Post-merge CI after PR #11 (50657256912) and PR #12 (50662423903) both passed. The exact Redlib image was confirmed to have no native health check. An isolated disposable PostgreSQL test confirmed the `--sdnotify=healthy` to systemd readiness path with `NotifyAccess=all`; further failure injection was deliberately deferred to avoid production disruption. |
-| 2026-12-20 | Phase 5 service management implementation added on `feat/phase-5-services-cli`: generated OCI manifest, `services` CLI, explicit image pulls with floating tags retained, guarded database updates, application image rollback, ADR-0011, and operator documentation. PR CI run 50670692955 passed the generated-unit assertions, formatting, static analysis, evaluation, and Irkalla toplevel build. Maintainer review, merge, host activation, and runtime verification remain pending. |
+| 2026-12-20 | Phase 5 service management implementation was completed on `feat/phase-5-services-cli`: generated OCI manifest, `services` CLI, explicit image pulls with floating tags retained, guarded database updates, application image rollback, ADR-0011, and operator documentation. PR CI run 50670692955 passed the generated-unit assertions, formatting, static analysis, evaluation, and Irkalla toplevel build. PR #13 was merged as `5f299c98a869fbb523adbfca4a411de0e6232eb8`; the maintainer subsequently rebuilt Irkalla and confirmed `services status` and `services check` runtime results. |
+
+| 2026-12-20 | Phase 5 PR #13 merged as `5f299c98a869fbb523adbfca4a411de0e6232eb8`; maintainer confirmed the rebuilt system and runtime checks. Phase 5 marked complete. Phase 6 runtime audit completed and approved implementation scope recorded. |

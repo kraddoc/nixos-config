@@ -20,8 +20,86 @@ format_duration() {
   fi
 }
 
+
+show_timer_status() {
+  local unit label state last_trigger next_trigger
+  unit=$1
+  label=$2
+  state="$(run_privileged systemctl show "$unit" -p ActiveState --value 2>/dev/null || printf 'unknown')"
+  last_trigger="$(run_privileged systemctl show "$unit" -p LastTriggerUSec --value 2>/dev/null || printf 'never')"
+  next_trigger="$(run_privileged systemctl show "$unit" -p NextElapseUSecRealtime --value 2>/dev/null || printf 'not scheduled')"
+  printf '%-18s %s; last: %s; next: %s\n' "$label" "$state" "${last_trigger:-never}" "${next_trigger:-not scheduled}"
+}
+
+show_unit_result() {
+  local unit label event timestamp message
+  unit=$1
+  label=$2
+  event="$(
+    run_privileged journalctl -u "$unit" -o json --no-pager 2>/dev/null |
+      jq -sr '
+        [
+          .[]
+          | {
+              timestamp: (.__REALTIME_TIMESTAMP // "0"),
+              message: (.MESSAGE // "")
+            }
+          | select(
+              (.message | startswith("Finished "))
+              or (.message | startswith("Failed to start "))
+              or (.message | contains(".service: Failed with result"))
+            )
+        ]
+        | last // empty
+        | [.timestamp, .message] | @tsv
+      ' || true
+  )"
+  if [[ -z "$event" ]]; then
+    printf '%-20s No recorded result\n' "$label"
+    return
+  fi
+  IFS=$'\t' read -r timestamp message <<< "$event"
+  if [[ "$message" == Finished* ]]; then
+    printf '%-20s SUCCESS at %s\n' "$label" "$(format_timestamp "$timestamp")"
+  else
+    printf '%-20s FAILED at %s\n' "$label" "$(format_timestamp "$timestamp")"
+  fi
+}
+
+show_repository_status() {
+  local cursor log summary busy=0 unit
+  for unit in rustic-backup.service rustic-backup-prune.service rustic-backup-check.service; do
+    if run_privileged systemctl is-active --quiet "$unit" 2>/dev/null; then
+      busy=1
+    fi
+  done
+  if (( busy )); then
+    echo "Repository:       Not queried (another Rustic operation is running)."
+    return
+  fi
+
+  cursor="$(run_privileged journalctl -n 0 --show-cursor --no-pager 2>/dev/null | sed -n 's/^-- cursor: //p')"
+  if [[ -z "$cursor" ]]; then
+    echo "Repository:       Status unavailable (could not establish journal cursor)."
+    return
+  fi
+  if ! run_privileged systemctl start rustic-backup-status.service; then
+    echo "Repository:       Unavailable (snapshot query failed)."
+    return
+  fi
+  log="$(run_privileged journalctl -u rustic-backup-status.service --after-cursor="$cursor" -o cat --no-pager 2>/dev/null || true)"
+  summary="$(sed -n 's/^SNAPSHOT_SUMMARY //p' <<< "$log" | tail -n 1)"
+  if [[ -z "$summary" ]] || ! jq -e 'has("count") and has("latest_id") and has("latest_time")' <<< "$summary" >/dev/null 2>&1; then
+    echo "Repository:       Status unavailable (could not read snapshot summary)."
+    return
+  fi
+  printf 'Repository:       Available\n'
+  printf 'Snapshots:        %s\n' "$(jq -r '.count' <<< "$summary")"
+  printf 'Latest snapshot:  %s (%s)\n' "$(jq -r '.latest_id' <<< "$summary")" "$(jq -r '.latest_time' <<< "$summary")"
+}
+
 show_status() {
-  local history started_us finished_us result duration i first_index last_index
+  local history started_us finished_us result duration i first_index last_index last_success_us now_seconds age_seconds
   local -a runs=()
 
   echo "BACKUP STATUS"
@@ -129,18 +207,40 @@ show_status() {
     esac
   fi
 
-  echo
-  if run_privileged systemctl is-active --quiet rustic-backup.timer 2>/dev/null; then
-    echo "Automatic backups: Enabled (daily, around 03:30)"
+  last_success_us=""
+  for ((i = ${#runs[@]} - 1; i >= 0; i--)); do
+    IFS=$'\t' read -r started_us finished_us result <<< "${runs[$i]}"
+    if [[ "$result" == SUCCESS ]]; then
+      last_success_us=$finished_us
+      break
+    fi
+  done
+  if [[ -n "$last_success_us" ]]; then
+    now_seconds="$(date +%s)"
+    age_seconds=$((now_seconds - last_success_us / 1000000))
+    if (( age_seconds > 26 * 3600 )); then
+      printf 'Freshness: OVERDUE — last successful backup was %s ago.\n' "$(format_duration "$age_seconds")"
+    else
+      printf 'Freshness: OK — last successful backup was %s ago.\n' "$(format_duration "$age_seconds")"
+    fi
   else
-    echo "Automatic backups: Disabled"
+    echo "Freshness: No successful backup is recorded."
   fi
 
-  if run_privileged systemctl is-active --quiet rustic-backup-prune.timer 2>/dev/null; then
-    echo "Automatic pruning: Enabled (weekly, Sunday around 05:00)"
-  else
-    echo "Automatic pruning: Disabled"
-  fi
+  echo
+  echo "SCHEDULE"
+  show_timer_status rustic-backup.timer "Backup timer"
+  show_timer_status rustic-backup-prune.timer "Prune timer"
+  show_timer_status rustic-backup-check.timer "Check timer"
+
+  echo
+  echo "RECENT OPERATIONS"
+  show_unit_result rustic-backup-prune.service "Last prune"
+  show_unit_result rustic-backup-check.service "Last integrity check"
+
+  echo
+  echo "REPOSITORY"
+  show_repository_status
 }
 
 show_help() {
@@ -149,7 +249,7 @@ Usage: backup <command>
 
 Commands:
   now       Run a backup now and show its result
-  status    Show a simple summary of backup status
+  status    Show backup history, schedule, repository, and integrity status
   restore   Interactively restore a snapshot into a safe, separate directory
   prune     Preview retention, then confirm snapshot removal and pruning
   delete-all  Remove every snapshot and prune the repository (irreversible)
