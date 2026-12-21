@@ -75,7 +75,7 @@ For a targeted input update, use the native command from the flake directory, fo
 
 ## Service image updates
 
-Container image updates are separate from NixOS and flake updates. The **nxupd** alias updates flake inputs and switches the NixOS system; it does not serve as the routine application-image update command.
+Container image updates are separate from NixOS and flake updates. Use `system update` to change flake inputs and `system switch` to activate a reviewed checkout; neither operation updates container images.
 
 Use the **services** CLI for container lifecycle operations:
 
