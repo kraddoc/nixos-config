@@ -11,7 +11,6 @@ let
       pkgs.gawk
       pkgs.git
       pkgs.gnugrep
-      pkgs.gnused
       pkgs.nh
       pkgs.nix
       pkgs.systemd
