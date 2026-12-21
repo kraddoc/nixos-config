@@ -2,7 +2,7 @@
 
 **Host:** `irkalla`  
 **Repository:** [kraddoc/nixos-config](https://github.com/kraddoc/nixos-config)  
-**Last reviewed:** 2026-12-20
+**Last reviewed:** 2026-12-21
 
 This document is the persistent project tracker for system reliability, recoverability, security, validation, and operational maintainability. It is intended to be updated as work is proposed, implemented, tested, merged, and activated.
 
@@ -39,7 +39,7 @@ When updating this file:
 | 3 | Network hardening | Complete |
 | 4 | CI and configuration validation | Complete |
 | 5 | Service lifecycle and management | Complete |
-| 6 | Operational visibility | In progress |
+| 6 | Operational visibility | Complete |
 
 ---
 
@@ -190,7 +190,7 @@ Evidence and remaining checks:
 - [x] Test Miniflux's first-time PostgreSQL initialization and application migrations against an isolated disposable PostgreSQL 18 data set. The exact locally installed images were used without pulling; Miniflux reached schema version `137`, matching the live instance, created the initial administrator, and remained healthy after restart. The test containers, network, credentials, and data were removed by the test cleanup (maintainer-reported output, 2026-12-20).
 - [x] Test BookOrbit's first-time PostgreSQL 16 initialization and application migrations against an isolated disposable data set. The exact locally installed app and database images were used without pulling; PostgreSQL initialized successfully, BookOrbit reached healthy state, and the database contained 185 migration records and 198 public application tables. Installed extensions were `pg_trgm`, `plpgsql`, `unaccent`, `uuid-ossp`, and `vector`. BookOrbit remained healthy after restart against the same disposable database; no production data or service units were touched (maintainer-reported output, 2026-12-20).
 - [x] Close the failure-injection investigation without disrupting live services. The health-notification path was verified with an isolated disposable PostgreSQL container; additional delayed-start, process-exit, unhealthy-transition, and mount-deactivation injection was deliberately deferred rather than performed against production.
-- [x] Inspect the exact Nachtalb Redlib image: it has no native health check and its distroless image lacks the upstream probe utility. Leave the container unchanged; consider a host-side HTTP check in Phase 6.
+- [x] Inspect the exact Nachtalb Redlib image: it has no native health check and its distroless image lacks the upstream probe utility. Leave the container unchanged; the operational status commands report it as running without a native probe. A separate host-side HTTP probe was not adopted.
 - [x] Implement the `services` management CLI with a manifest generated from the evaluated OCI container configuration; add status, health-check, explicit application update, database update, and application rollback commands.
 - [x] Separate explicit image acquisition from ordinary service restarts: retain floating tags, use `pull = "missing"`, and document the operator-controlled update workflow in [System operations](operations.md#service-lifecycle-and-image-management) and [ADR-0011](decisions/0011-explicit-container-image-updates.md).
 - [x] Document pre-change Rustic backups, database update safeguards, application rollback limitations, and the separation between `services` and `nxupd`.
@@ -215,19 +215,25 @@ Do not change container update policy or persistent service data behavior implic
 
 ## Phase 6 — Operational visibility
 
-**Status: In progress**
+**Status: Complete**
 
-The runtime audit found no failed units, healthy capacity on `/` and `/workspace`, persistent journaling, and successful backup and prune operations. The Rustic integrity-check service worked when invoked manually but had no recurring timer. No monitoring stack or journal-retention changes are warranted.
+Phase 6 is merged, activated, and runtime-verified on Irkalla. The implementation provides a compact, read-only overview of host health and backup state without introducing a separate monitoring stack.
 
-### Approved implementation
+### Implementation and verification record
 
 - [x] Add a read-only `system status` overview for failed units, storage/mounts, containers, backups, and journal usage.
-- [x] Extend `backup status` with backup freshness, timer state/last/next triggers, last prune and integrity-check outcomes, repository availability, snapshot count, and latest snapshot.
+- [x] Extend `backup status` with backup freshness, timer state and scheduling, last prune and integrity-check outcomes, repository availability, snapshot count, and latest snapshot.
 - [x] Schedule the existing Rustic integrity-check service weekly with a persistent systemd timer.
 - [x] Update operational and backup documentation; record the architecture in [ADR-0012](decisions/0012-operational-visibility.md).
-- [ ] Run formatting, static analysis, flake evaluation/build, and PR CI.
-- [ ] Review the generated timer and CLI behavior on the PR before merge.
-- [ ] After merge and separately authorized activation, verify `system status`, `backup status`, and the integrity-check timer on Irkalla.
+- [x] Merge the implementation in [PR #14](https://github.com/kraddoc/nixos-config/pull/14), merge commit `15f8268a200b8985bdd6734ba870ccdc84550df5`.
+- [x] Correct the Rustic JSON snapshot query in [PR #15](https://github.com/kraddoc/nixos-config/pull/15), merge commit `8dc53eb0619a70a42a1a72944af6b0219d4447d7`. Rustic rejects the mutually exclusive combination of `--all` and `--json`.
+- [x] Correct privilege escalation in [PR #16](https://github.com/kraddoc/nixos-config/pull/16), merge commit `8be1ff771166a7d51870e1052d70cefee6721b04`. The command now uses NixOS's privileged wrapper at `/run/wrappers/bin/sudo`, rather than the unprivileged Nix-store executable.
+- [x] Pass PR CI run [50763125304](https://github.com/kraddoc/nixos-config/actions/runs/50763125304) for PR #16, including formatting, static analysis, flake evaluation, and the Irkalla toplevel build.
+- [x] Rebuild and activate the merged configuration on Irkalla (maintainer-confirmed).
+- [x] Runtime-verify that `system status` runs as an ordinary user, requests sudo authentication when needed, and returns the status report.
+- [x] Runtime-verify that Rustic repository/snapshot status no longer fails and that the unified report works end to end (maintainer-confirmed, 2026-12-21).
+
+The PR CI run passed (run [50763125304](https://github.com/kraddoc/nixos-config/actions/runs/50763125304)). The separate post-merge push run [50765062053](https://github.com/kraddoc/nixos-config/actions/runs/50765062053) was still in progress when this document was updated; runtime verification was independently confirmed by the maintainer.
 
 ### Completion criteria
 
@@ -235,9 +241,9 @@ The runtime audit found no failed units, healthy capacity on `/` and `/workspace
 - Backup freshness, schedule, repository access, and maintenance outcomes are visible.
 - The integrity check runs automatically and its result is inspectable.
 - Operational information is useful without unnecessary maintenance overhead.
+- The merged configuration is activated and the status workflows are runtime-verified.
 
-The implementation deliberately reuses systemd, the journal, Podman, Rustic, and the existing specialized CLIs. No monitoring daemon, database, metrics collector, notification service, or journald retention policy is introduced.
-
+The implementation deliberately reuses systemd, the journal, Podman, Rustic, and the existing specialized CLIs. No monitoring daemon, database, metrics collector, notification service, or journald retention policy is introduced. Redlib remains reported as running without a native health probe; a separate host-side HTTP probe was not adopted.
 ---
 
 ## Deferred and cross-phase considerations
@@ -263,5 +269,6 @@ These items are deliberately not independent phases:
 | 2026-12-20 | ADR-0009 records the automated flake-validation and required-CI-merge-gate decision. |
 | 2026-12-20 | Phase 5 readiness slice merged as PR #10 (`0b18fae`); maintainer confirmed permanent switch on Irkalla. PR #11 merged the roadmap correction as `6602e52`. Controlled runtime verification confirmed health checks and mount/network dependencies. Fresh Miniflux PostgreSQL initialization and migrations passed at schema version 137, including first-admin persistence after restart. BookOrbit fresh PostgreSQL 16 initialization and migrations passed with 185 migration records and 198 application tables. Both tests used local images and disposable data, without touching production data or service units. Post-merge CI after PR #11 (50657256912) and PR #12 (50662423903) both passed. The exact Redlib image was confirmed to have no native health check. An isolated disposable PostgreSQL test confirmed the `--sdnotify=healthy` to systemd readiness path with `NotifyAccess=all`; further failure injection was deliberately deferred to avoid production disruption. |
 | 2026-12-20 | Phase 5 service management implementation was completed on `feat/phase-5-services-cli`: generated OCI manifest, `services` CLI, explicit image pulls with floating tags retained, guarded database updates, application image rollback, ADR-0011, and operator documentation. PR CI run 50670692955 passed the generated-unit assertions, formatting, static analysis, evaluation, and Irkalla toplevel build. PR #13 was merged as `5f299c98a869fbb523adbfca4a411de0e6232eb8`; the maintainer subsequently rebuilt Irkalla and confirmed `services status` and `services check` runtime results. |
-
 | 2026-12-20 | Phase 5 PR #13 merged as `5f299c98a869fbb523adbfca4a411de0e6232eb8`; maintainer confirmed the rebuilt system and runtime checks. Phase 5 marked complete. Phase 6 runtime audit completed and approved implementation scope recorded. |
+
+| 2026-12-21 | Phase 6 implementation merged as PR #14 (`15f8268a`); PR #15 (`8dc53eb0`) fixed the incompatible Rustic snapshot flags; PR #16 (`8be1ff77`) fixed sudo resolution by using the NixOS privileged wrapper. Maintainer rebuilt/activated the final configuration and confirmed end-to-end runtime behavior for ordinary-user `system status` and Rustic repository status. Phase 6 marked complete. PR CI run 50763125304 passed; post-merge push CI run 50765062053 was still running when this entry was written. |
