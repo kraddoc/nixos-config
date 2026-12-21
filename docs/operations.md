@@ -96,7 +96,7 @@ Persistent container units are guarded by the separate `/workspace` filesystem. 
 
 Health-based readiness is not the same as continuous recovery. These checks report an unhealthy container, but no Podman `--health-on-failure` action is configured. The existing systemd `Restart=on-failure` behavior still handles a process that exits unsuccessfully; an application that remains running but becomes unhealthy requires diagnosis rather than an automatic kill/restart. This avoids turning a database outage into a restart loop for dependent applications.
 
-Redlib retains the default conmon-based systemd readiness signal. The exact installed `ghcr.io/nachtalb/redlib` image has no native health check, and its distroless image does not include the utility used by the upstream Redlib probe. No container health check is configured; `services check` can only verify that the unit and container are running. A host-side HTTP check is a possible Phase 6 visibility improvement.
+Redlib retains the default conmon-based systemd readiness signal. The exact installed `ghcr.io/nachtalb/redlib` image has no native health check, and its distroless image does not include the utility used by the upstream Redlib probe. No container health check or separate host-side HTTP probe is configured; `services check` and `system status` report that the unit and container are running without a native health probe.
 
 For a post-switch inspection of the generated units and their effective systemd properties:
 
@@ -202,7 +202,9 @@ system status
 ```
 
 The command prompts for your sudo password when it needs elevated privileges;
-there is no need to prefix it with `sudo`. It reports failed systemd units, mount and capacity information for `/` and
+there is no need to prefix it with `sudo`. On NixOS it uses the privileged wrapper at
+`/run/wrappers/bin/sudo`, not the unprivileged sudo binary in the Nix store. It
+reports failed systemd units, mount and capacity information for `/` and
 `/workspace`, the generated container manifest through `services status`,
 backup and repository state through `backup status`, and current journal
 usage. Use `services` and `backup` for their respective lifecycle and
