@@ -1,18 +1,13 @@
-# Future work
+# To-do
 
-This directory tracks deliberately deferred improvements that are not part of an active roadmap phase. Keep entries concrete and link them to the operational behavior they should improve.
+This directory contains deferred work and outstanding improvements that are not currently part of an active roadmap phase. Each item has its own document so it can grow independently.
 
-## Notification center integration
+## Open to-dos
 
-**Status:** Deferred — waiting for the future notification center.
+- [Notification center integration](notification-center.md) — route backup capacity notices and backup failures through the future notification center.
 
-- [ ] Route Filen capacity notices from the Rustic backup workflow to the notification center.
-- [ ] Route critical low-capacity conditions and actual backup failures as higher-severity notifications.
-- [ ] Include account-wide free/total capacity and the separate Rustic repository size in the notification payload.
-- [ ] Preserve the distinction between an informational quota-query failure and a failed backup operation.
-- [ ] Ensure notification delivery failures never change the result of a backup or hide its systemd journal record.
-- [ ] Decide on deduplication and recovery/clear notifications when capacity returns above a threshold.
+## Conventions
 
-Until this is implemented, capacity reports and warnings are available through `backup now` and the system journal only. No email, desktop, or other external notification is currently sent.
-
-See [backup and recovery](../backup-recovery.md) for the current checks and thresholds.
+- Keep this file as the index; put implementation details and checklists in separate topic files.
+- Add a link here whenever a new to-do document is created.
+- Remove or mark an entry complete when its work is finished.
