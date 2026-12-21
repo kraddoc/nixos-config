@@ -260,7 +260,8 @@ HELP
 command="${1:-help}"
 case "$command" in
   now)
-    local journal_cursor quota_report
+    journal_cursor=""
+    quota_report=""
     journal_cursor="$(run_privileged journalctl -n 0 --show-cursor --no-pager 2>/dev/null | sed -n 's/^-- cursor: //p')"
     run_privileged systemctl start rustic-backup.service
     if [[ -n "$journal_cursor" ]]; then
