@@ -181,7 +181,7 @@ case "$command_name" in
   update) [[ "$#" -eq 1 ]] || { usage >&2; exit 2; }; update_inputs ;;
   build) [[ "$#" -eq 1 ]] || { usage >&2; exit 2; }; build_system ;;
   switch) [[ "$#" -eq 1 ]] || { usage >&2; exit 2; }; switch_system ;;
-  generations|list-generations) [[ "$#" -eq 1 ]] || { usage >&2; exit 2; }; show_generations ;;
+  generations|list-generations) [[ "$#" -eq 1 ]] || { usage >&2; exit 2; }; run_root generations; show_generations ;;
   rollback) [[ "$#" -le 2 ]] || { usage >&2; exit 2; }; shift; rollback_system "${1:-}" ;;
   clean) shift; clean_system "$@" ;;
   help|-h|--help) [[ "$#" -eq 1 ]] || { usage >&2; exit 2; }; usage ;;
