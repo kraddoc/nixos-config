@@ -2,6 +2,7 @@
 
 - **Status:** Accepted
 - **Date:** 2026-12-20
+- **Implementation:** Complete (2026-12-21)
 
 ## Context
 
@@ -57,3 +58,12 @@ This record captures the maintainer-approved Phase 6 scope and the runtime
 audit performed on 2026-12-20. The audit found no failed units, healthy storage
 capacity, persistent journaling, and successful backup/prune operations. It
 also found no scheduled Rustic integrity-check timer.
+
+
+## Implementation and verification record
+
+- PR [#14](https://github.com/kraddoc/nixos-config/pull/14) merged the status overview, backup-status enhancements, and weekly integrity-check timer (merge commit `15f8268a200b8985bdd6734ba870ccdc84550df5`).
+- PR [#15](https://github.com/kraddoc/nixos-config/pull/15) removed the mutually exclusive `--all` flag from the Rustic JSON snapshot query (merge commit `8dc53eb0619a70a42a1a72944af6b0219d4447d7`).
+- PR [#16](https://github.com/kraddoc/nixos-config/pull/16) made the system status command invoke NixOS's privileged sudo wrapper explicitly and removed the unprivileged `pkgs.sudo` runtime input (merge commit `8be1ff771166a7d51870e1052d70cefee6721b04`).
+- The maintainer confirmed that the final configuration was rebuilt and activated on Irkalla, that `system status` prompts and elevates correctly when invoked as an ordinary user, and that Rustic repository/snapshot status succeeds (2026-12-21).
+- The post-merge GitHub Actions run for PR #16 was still in progress when this record was updated; consult the run before recording that CI execution as passed.
