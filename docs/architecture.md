@@ -64,7 +64,7 @@ flake.nix
 │               ├── home-manager.nix
 │               ├── user-directories.nix
 │               ├── cli/default.nix
-│               │   ├── nh.nix, git.nix, utility.nix
+│               │   ├── git.nix, utility.nix
 │               │   └── fastfetch.nix, yt-dlp.nix
 │               ├── shell/default.nix
 │               │   ├── starship.nix
