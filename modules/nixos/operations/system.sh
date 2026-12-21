@@ -5,7 +5,7 @@ SYSTEM_FLAKE_DIR="${SYSTEM_FLAKE_DIR:-/home/nergal/projects/nixos-config}"
 SYSTEM_PROFILE=/nix/var/nix/profiles/system
 SUDO_WRAPPER=/run/wrappers/bin/sudo
 NIXOS_REBUILD=/run/current-system/sw/bin/nixos-rebuild
-export PATH="/run/current-system/sw/bin:$PATH"
+export PATH="/run/wrappers/bin:/run/current-system/sw/bin:$PATH"
 
 usage() {
   cat <<'HELP'

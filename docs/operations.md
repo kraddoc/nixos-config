@@ -256,6 +256,9 @@ system clean --apply
   activation step; the command never updates flake inputs implicitly and
   is run as the normal user; nh performs the required privilege
   escalation internally, so the system CLI must not re-execute itself as root.
+  The CLI places `/run/wrappers/bin` before `/run/current-system/sw/bin`
+  in its PATH so child processes such as nh resolve the NixOS setuid sudo
+  wrapper rather than the ordinary non-setuid sudo executable.
 - **generations** lists generations in the root-owned NixOS system profile.
   The command uses the system CLI's sudo wrapper because Nix needs write access
   to the profile lock even for this listing operation. A profile generation
