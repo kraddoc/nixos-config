@@ -219,19 +219,27 @@ system clean --apply
   `origin/main`, runs `nix flake update`, and verifies that the only change
   is `flake.lock`. It then runs the same generated-container unit check used
   by CI, followed by `nix flake check --print-build-logs` (formatting,
-  Statix, Deadnix, and the Irkalla system build). After successful validation,
-  it displays the lockfile diff, commits it, and pushes the branch using
-  ordinary Git. The command prints a GitHub compare URL to open a pull request
-  in the browser. It does not use or require the GitHub CLI, create a pull
-  request through an API, merge anything, or activate the configuration.
+  Statix, Deadnix, and the Irkalla system build). It then compares the proposed
+  Irkalla system closure with `/run/current-system` using `nvd`, displaying
+  package additions, removals, and version changes. This is a closure
+  comparison, not a prediction based on the lockfile alone. The proposed
+  closure is built but never activated by this step. After showing the package
+  and lockfile diffs, the command asks for explicit approval before committing
+  and pushing the branch. Declining preserves the update branch and lockfile
+  for inspection without committing or pushing. After approval, it pushes the
+  branch using ordinary Git and prints a GitHub compare URL to open a pull
+  request in the browser. It does not use or require the GitHub CLI, create a
+  pull request through an API, merge anything, or activate the configuration.
 - **update --lock-only** retains the previous manual behavior: run
   `nix flake update` on an existing non-`main` branch after checking that
   `flake.lock` has no staged or unstaged changes. It does not validate,
   commit, or push.
-- If input updating or validation fails, the new branch and its changes are
-  preserved for inspection; the command does not silently discard work. If
-  pushing fails, the validated commit remains local. If there are no lockfile
-  changes, the empty branch is removed and no PR is proposed.
+- If input updating, validation, building, or package comparison fails, the
+  new branch and its changes are preserved for inspection; the command does
+  not silently discard work. Declining the post-preview confirmation also
+  preserves the branch without committing or pushing. If pushing fails, the
+  validated commit remains local. If there are no lockfile changes, the empty
+  branch is removed and no PR is proposed.
 - **build** builds `nixosConfigurations.irkalla` from the current checkout
   without activation.
 - **switch** builds and activates that same checkout. It never updates flake
@@ -279,7 +287,9 @@ The cleanup implementation uses `nh` internally because its cleanup operation
 also manages profile generations and auxiliary GC roots; native
 `nix-collect-garbage` alone does not provide the same root-management
 behavior. The Home Manager `nh` configuration is removed. Use `system clean`,
-not `nh`, as the operator interface.
+not `nh`, as the operator interface. The package remains a runtime dependency
+of the system CLI for this cleanup backend; the update and activation commands
+do not invoke it.
 
 ## Unified operational status
 
