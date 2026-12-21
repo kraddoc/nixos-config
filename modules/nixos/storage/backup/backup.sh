@@ -312,9 +312,7 @@ HELP
 command="${1:-help}"
 case "$command" in
   now)
-    journal_cursor=""
     backup_result=0
-    journal_cursor="$(run_privileged journalctl -n 0 --show-cursor --no-pager 2>/dev/null | sed -n 's/^-- cursor: //p')"
 
     if run_privileged systemctl start rustic-backup.service; then
       :
