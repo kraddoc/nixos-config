@@ -54,7 +54,11 @@ run_root() {
 show_failed_units() {
   local failed
   failed="$(systemctl --failed --no-legend --no-pager --plain 2>/dev/null || true)"
-  [[ -z "$failed" ]] && echo "None" || printf '%s\n' "$failed"
+  if [[ -z "$failed" ]]; then
+    echo "None"
+  else
+    printf '%s\\n' "$failed"
+  fi
 }
 show_storage() {
   local path details
