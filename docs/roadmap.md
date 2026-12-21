@@ -228,11 +228,12 @@ Phase 6 is merged, activated, and runtime-verified on Irkalla. The implementatio
 - [x] Merge the implementation in [PR #14](https://github.com/kraddoc/nixos-config/pull/14), merge commit `15f8268a200b8985bdd6734ba870ccdc84550df5`.
 - [x] Correct the Rustic JSON snapshot query in [PR #15](https://github.com/kraddoc/nixos-config/pull/15), merge commit `8dc53eb0619a70a42a1a72944af6b0219d4447d7`. Rustic rejects the mutually exclusive combination of `--all` and `--json`.
 - [x] Correct privilege escalation in [PR #16](https://github.com/kraddoc/nixos-config/pull/16), merge commit `8be1ff771166a7d51870e1052d70cefee6721b04`. The command now uses NixOS's privileged wrapper at `/run/wrappers/bin/sudo`, rather than the unprivileged Nix-store executable.
+- [x] Pass PR CI run [50763125304](https://github.com/kraddoc/nixos-config/actions/runs/50763125304) for PR #16, including formatting, static analysis, flake evaluation, and the Irkalla toplevel build.
 - [x] Rebuild and activate the merged configuration on Irkalla (maintainer-confirmed).
 - [x] Runtime-verify that `system status` runs as an ordinary user, requests sudo authentication when needed, and returns the status report.
 - [x] Runtime-verify that Rustic repository/snapshot status no longer fails and that the unified report works end to end (maintainer-confirmed, 2026-12-21).
 
-The post-merge GitHub Actions run for PR #16's merge commit was still in progress at the time of this documentation update; runtime verification was independently confirmed by the maintainer. Check the run before recording the latest merge's CI result as passed.
+The PR CI run passed (run [50763125304](https://github.com/kraddoc/nixos-config/actions/runs/50763125304)). The separate post-merge push run [50765062053](https://github.com/kraddoc/nixos-config/actions/runs/50765062053) was still in progress when this document was updated; runtime verification was independently confirmed by the maintainer.
 
 ### Completion criteria
 
@@ -270,4 +271,4 @@ These items are deliberately not independent phases:
 | 2026-12-20 | Phase 5 service management implementation was completed on `feat/phase-5-services-cli`: generated OCI manifest, `services` CLI, explicit image pulls with floating tags retained, guarded database updates, application image rollback, ADR-0011, and operator documentation. PR CI run 50670692955 passed the generated-unit assertions, formatting, static analysis, evaluation, and Irkalla toplevel build. PR #13 was merged as `5f299c98a869fbb523adbfca4a411de0e6232eb8`; the maintainer subsequently rebuilt Irkalla and confirmed `services status` and `services check` runtime results. |
 | 2026-12-20 | Phase 5 PR #13 merged as `5f299c98a869fbb523adbfca4a411de0e6232eb8`; maintainer confirmed the rebuilt system and runtime checks. Phase 5 marked complete. Phase 6 runtime audit completed and approved implementation scope recorded. |
 
-| 2026-12-21 | Phase 6 implementation merged as PR #14 (`15f8268a`); PR #15 (`8dc53eb0`) fixed the incompatible Rustic snapshot flags; PR #16 (`8be1ff77`) fixed sudo resolution by using the NixOS privileged wrapper. Maintainer rebuilt/activated the final configuration and confirmed end-to-end runtime behavior for ordinary-user `system status` and Rustic repository status. Phase 6 marked complete. Post-merge CI for PR #16 was still running when this entry was written. |
+| 2026-12-21 | Phase 6 implementation merged as PR #14 (`15f8268a`); PR #15 (`8dc53eb0`) fixed the incompatible Rustic snapshot flags; PR #16 (`8be1ff77`) fixed sudo resolution by using the NixOS privileged wrapper. Maintainer rebuilt/activated the final configuration and confirmed end-to-end runtime behavior for ordinary-user `system status` and Rustic repository status. Phase 6 marked complete. PR CI run 50763125304 passed; post-merge push CI run 50765062053 was still running when this entry was written. |
