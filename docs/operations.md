@@ -189,7 +189,7 @@ The Rustic-to-Filen backup module is enabled through `modules/nixos/storage/back
 
 The configured retention policy keeps 7 daily, 4 weekly, and 3 monthly snapshots per host/label/path group. Scheduled pruning is separate from the daily backup because remote pruning can require downloading and re-uploading partially used repository packs. The manual `backup prune` command previews the plan and requires confirmation; the scheduled service applies the same policy automatically.
 
-The host provides `backup now`, `backup status`, `backup restore`, `backup prune`, and the guarded `backup delete-all` command. Restores go to an isolated directory and do not modify live services or import SQL dumps. See [backup and recovery](backup-recovery.md) for credential dependencies, recovery procedure, and validation limits. The Filen quota is 10 GB and must be monitored.
+The host provides `backup now`, `backup status`, `backup restore`, `backup prune`, and the guarded `backup delete-all` command. Restores go to an isolated directory and do not modify live services or import SQL dumps. See [backup and recovery](backup-recovery.md) for credential dependencies, recovery procedure, and validation limits. Filen quota usage is reported after each successful backup; the runner warns when at least 5 GiB is used or at least 50% of the quota is consumed. The informational check does not block backups.
 
 
 ## NixOS maintenance
