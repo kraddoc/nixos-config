@@ -170,6 +170,7 @@ let
             }
         ')"
         printf 'SNAPSHOT_SUMMARY %s\n' "$summary"
+        check_filen_storage "status" true
         ;;
       check)
         ${pkgs.rustic}/bin/rustic -P backup check
