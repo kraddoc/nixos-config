@@ -36,7 +36,10 @@ See [system operations](../operations.md) for the procedures and safeguards.
 - Filen quota: 10 GB.
 - Latest usage estimate from the maintainer: approximately 20 KB.
 - Current capacity is not a concern. Existing retention remains unchanged: 7 daily, 4 weekly, and 3 monthly snapshots per host/label/path group.
-- Each successful backup queries Filen quota usage and warns at 5 GiB used or 50% of quota consumed. The check is informational and does not block backups; query failures are also reported without failing the backup.
+- Each backup attempt checks account-wide Filen free space before and after the upload attempt. It reports notice/warning/critical levels below 50%/20%/10% free; unrelated files in the Filen account are included in this calculation.
+- After the upload attempt, the runner separately measures the Rustic repository size. Repository size does not determine the capacity warning level.
+- Capacity and repository-size checks are informational. A failed backup remains a failed operation, while lookup failures do not independently fail a successful backup.
+- Reports currently go to the `backup now` CLI output and system journal. External notifications are deferred to the future notification center; see [TODOs](../todo/README.md).
 - No continuous monitoring service or separate quota automation is needed. Revisit retention or storage capacity only if growth makes it necessary.
 
 See [backup and recovery](../backup-recovery.md).
