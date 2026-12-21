@@ -120,7 +120,7 @@ update_workflow() {
 
   git -C "$SYSTEM_FLAKE_DIR" remote get-url origin >/dev/null 2>&1 ||
     fail "Git remote 'origin' is not configured."
-  git -C "$SYSTEM_FLAKE_DIR" fetch origin main ||
+  git -C "$SYSTEM_FLAKE_DIR" fetch origin +refs/heads/main:refs/remotes/origin/main ||
     fail "could not fetch origin/main; no branch or lockfile changes were made."
   git -C "$SYSTEM_FLAKE_DIR" show-ref --verify --quiet refs/remotes/origin/main ||
     fail "origin/main was not found after fetching."
