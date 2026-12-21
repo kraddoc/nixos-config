@@ -45,13 +45,17 @@ print_status() {
 
 
 show_timer_status() {
-  local unit label state last_trigger next_trigger
+  local unit label state last_trigger next_trigger normalized detail
   unit=$1
   label=$2
   state="$(run_privileged systemctl show "$unit" -p ActiveState --value 2>/dev/null || printf 'unknown')"
   last_trigger="$(run_privileged systemctl show "$unit" -p LastTriggerUSec --value 2>/dev/null || printf 'never')"
   next_trigger="$(run_privileged systemctl show "$unit" -p NextElapseUSecRealtime --value 2>/dev/null || printf 'not scheduled')"
-  printf '%-18s %s; last: %s; next: %s\n' "$label" "$state" "${last_trigger:-never}" "${next_trigger:-not scheduled}"
+  case "$state" in active) normalized=active ;; inactive) normalized=inactive ;; *) normalized=unknown ;; esac
+  detail="$state"
+  [[ -n "$last_trigger" && "$last_trigger" != "n/a" ]] && detail+=" · last: $last_trigger"
+  [[ -n "$next_trigger" && "$next_trigger" != "n/a" ]] && detail+=" · next: $next_trigger"
+  print_status "$normalized" "$label" "$detail"
 }
 
 show_unit_result() {
@@ -78,19 +82,19 @@ show_unit_result() {
       ' || true
   )"
   if [[ -z "$event" ]]; then
-    printf '%-20s No recorded result\n' "$label"
+    print_status unknown "$label" "No recorded result"
     return
   fi
   IFS=$'\t' read -r timestamp message <<< "$event"
   if [[ "$message" == Finished* ]]; then
-    printf '%-20s SUCCESS at %s\n' "$label" "$(format_timestamp "$timestamp")"
+    print_status success "$label" "$(format_timestamp "$timestamp")"
   else
-    printf '%-20s FAILED at %s\n' "$label" "$(format_timestamp "$timestamp")"
+    print_status failure "$label" "$(format_timestamp "$timestamp")"
   fi
 }
 
 show_repository_status() {
-  local cursor log summary busy=0 unit
+  local cursor log summary capacity repository_size warnings free_percent state busy=0 unit
   for unit in rustic-backup.service rustic-backup-prune.service rustic-backup-check.service rustic-backup-status.service; do
     if run_privileged systemctl is-active --quiet "$unit" 2>/dev/null; then
       busy=1
@@ -116,7 +120,7 @@ show_repository_status() {
   repository_size="$(sed -n 's/^Filen backup repository: //p' <<< "$log" | tail -n 1)"
   warnings="$(grep -E '^(WARNING|NOTICE|CRITICAL):' <<< "$log" || true)"
   if [[ -n "$capacity" ]]; then
-    if [[ "$capacity" =~ \\(([0-9]+)%\\ free\\) ]]; then
+    if [[ "$capacity" =~ \(([0-9]+)%\ free\) ]]; then
       free_percent="${BASH_REMATCH[1]}"
       if (( free_percent < 10 )); then state=critical
       elif (( free_percent < 20 )); then state=failed
@@ -137,23 +141,22 @@ show_repository_status() {
   fi
   if [[ -n "$warnings" ]]; then
     while IFS= read -r warning; do
-      [[ -n "$warning" ]] && printf '  %s%s%s\\n' "$YELLOW" "$warning" "$RESET"
+      [[ -n "$warning" ]] && printf '  %s%s%s\n' "$YELLOW" "$warning" "$RESET"
     done <<< "$warnings"
   fi
   if [[ -z "$summary" ]] || ! jq -e 'has("count") and has("latest_id") and has("latest_time")' <<< "$summary" >/dev/null 2>&1; then
-    echo "Repository:       Status unavailable (could not read snapshot summary)."
+    print_status warning "Snapshots" "Snapshot summary unavailable"
     return
   fi
-  printf 'Repository:       Available\n'
-  printf 'Snapshots:        %s\n' "$(jq -r '.count' <<< "$summary")"
-  printf 'Latest snapshot:  %s (%s)\n' "$(jq -r '.latest_id' <<< "$summary")" "$(jq -r '.latest_time' <<< "$summary")"
+  print_status success "Snapshots" "$(jq -r '.count' <<< "$summary")"
+  print_status info "Latest snapshot" "$(jq -r '.latest_id' <<< "$summary") · $(jq -r '.latest_time' <<< "$summary")"
 }
 
 show_status() {
   local history started_us finished_us result duration i first_index last_index last_success_us now_seconds age_seconds
   local -a runs=()
 
-  printf '%s%s%s\\n' "$BOLD" "BACKUP STATUS" "$RESET"
+  printf '%s%s%s\n' "$BOLD" "BACKUP STATUS" "$RESET"
 
   # Completed oneshot units may be unloaded by systemd, clearing ExecMain*
   # properties. The journal is the persistent record of each run.
@@ -212,19 +215,17 @@ show_status() {
 
     for ((i = first_index; i >= last_index; i--)); do
       IFS=$'\t' read -r started_us finished_us result <<< "${runs[$i]}"
-      printf '  %s  ' "$(format_timestamp "$started_us")"
-
       case "$result" in
         SUCCESS)
           duration=$(((finished_us - started_us) / 1000000))
-          printf 'Successful (%s)\n' "$(format_duration "$duration")"
+          print_status success "$(format_timestamp "$started_us")" "Completed in $(format_duration "$duration")"
           ;;
-        FAILURE) printf 'FAILED\n' ;;
+        FAILURE) print_status failure "$(format_timestamp "$started_us")" "Failed" ;;
         INCOMPLETE)
           if run_privileged systemctl is-active --quiet rustic-backup.service 2>/dev/null; then
-            printf 'Running\n'
+            print_status warning "$(format_timestamp "$started_us")" "Running"
           else
-            printf 'Did not complete\n'
+            print_status warning "$(format_timestamp "$started_us")" "Incomplete"
           fi
           ;;
       esac
@@ -269,12 +270,12 @@ show_status() {
     now_seconds="$(date +%s)"
     age_seconds=$((now_seconds - last_success_us / 1000000))
     if (( age_seconds > 26 * 3600 )); then
-      printf 'Freshness: OVERDUE — last successful backup was %s ago.\n' "$(format_duration "$age_seconds")"
+      print_status overdue "Freshness" "Last successful backup $(format_duration "$age_seconds") ago"
     else
-      printf 'Freshness: OK — last successful backup was %s ago.\n' "$(format_duration "$age_seconds")"
+      print_status ok "Freshness" "Last successful backup $(format_duration "$age_seconds") ago"
     fi
   else
-    echo "Freshness: No successful backup is recorded."
+    print_status warning "Freshness" "No successful backup recorded"
   fi
 
   echo
