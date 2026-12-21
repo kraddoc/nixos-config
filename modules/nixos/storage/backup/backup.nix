@@ -326,7 +326,7 @@ in
     };
 
     systemd.services.rustic-backup-status = {
-      description = "Query Rustic backup repository status";
+      description = "Query Filen storage and Rustic repository status";
       after = [ "sops-install-secrets.service" ];
       requires = [ "sops-install-secrets.service" ];
       path = [
