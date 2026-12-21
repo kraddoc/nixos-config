@@ -1,4 +1,4 @@
-## Deferred and cross-phase considerations
+# Deferred and cross-phase considerations
 
 These items are deliberately not independent phases:
 
