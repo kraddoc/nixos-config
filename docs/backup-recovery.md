@@ -10,7 +10,7 @@ Backups use Rustic with rclone's Filen backend and the repository:
 rclone:filen:Backups/irkalla
 ```
 
-The Filen account currently has a 10 GB quota. Monitor used and available space; do not assume the quota will accommodate indefinite growth.
+The Filen account has a 10 GB quota. The maintainer's latest usage estimate was approximately 20 KB, so capacity is not currently a concern. The runner checks account-wide capacity immediately before a backup and again after the upload attempt. It uses the account's reported **free space**, so unrelated files stored in Filen count toward the limit just like Rustic backups. The thresholds are based on the percentage of total quota remaining: notice below 50% free, warning below 20% free, and critical below 10% free. After the upload attempt, the runner also measures the `Backups/irkalla` Rustic repository separately; this measurement is informational and does not affect the account-capacity thresholds. A failed backup remains a failed systemd operation, but the runner makes a best-effort post-failure capacity check before exiting. Quota and repository-size lookup failures are logged as warnings and never turn a successful backup into a failure. The checks run only around backup attempts, not continuously. At present, reports are shown by `backup now` and recorded in the system journal; no external notification is sent.
 
 ## Backup scope
 
@@ -43,11 +43,11 @@ The Filen API key is obtained with the Filen CLI's `export-api-key` command. The
 
 The backup services receive the SOPS-managed values through systemd credentials. The runner creates a short-lived, root-only rclone configuration. Rclone's `obscure` operation is reversible obfuscation, not encryption; repository contents are encrypted by Rustic with the separate repository password.
 
-The intended independent recovery arrangement is:
+The independent recovery arrangement is:
 
-- Bitwarden: Filen login credentials and the Rustic repository password.
-- Filen: off-host copy of the SOPS age recovery identity.
-- SOPS payload in Git: encrypted Filen API key and other service credentials.
+- **Bitwarden:** Filen login credentials and the Rustic repository password.
+- **Filen:** off-host copy of the SOPS age recovery identity.
+- **Git repository:** encrypted SOPS payload at `secrets/secrets.yaml`, including the encrypted Filen API key and other service credentials.
 
 Keep private age identities and all secret values out of Git and the Nix store. The host identity is provisioned at `/var/lib/sops-nix/key.txt`, owned by root with mode `0400`, inside a root-owned directory with mode `0700`. Use an age/SOPS version that supports the configured native post-quantum age recipients.
 
@@ -58,7 +58,7 @@ sudo env SOPS_AGE_KEY_FILE=/var/lib/sops-nix/key.txt \
   sops decrypt --output /dev/null secrets/secrets.yaml
 ```
 
-The recovery identity downloaded from Filen has also been tested successfully against the tracked encrypted payload. Access to the independent Bitwarden and Filen recovery materials remains a critical dependency; keep those credentials accessible independently of this host.
+The recovery identity downloaded from Filen has been tested successfully against the tracked encrypted payload. Access to the independent Bitwarden and Filen recovery materials remains a critical dependency; keep those credentials accessible independently of this host.
 
 ## Routine commands
 
@@ -66,7 +66,7 @@ Run the following as your normal user. The `backup` command requests administrat
 
 | Command | Behavior |
 |---|---|
-| `backup now` | Run a full backup immediately, then show backup history and timer state. |
+| `backup now` | Run a full backup immediately, report the Filen quota check, then show backup history and timer state. |
 | `backup status` | Show recent backup attempts, backup freshness, timer state and last/next triggers, latest prune and integrity-check results, and a live read-only repository/snapshot summary. |
 | `backup restore` | List snapshots, select one, and restore it to `/var/lib/rustic-restores/<snapshot-id>`. |
 | `backup prune` | Preview the retention plan, list snapshots that would be removed, and ask for confirmation before applying it. |
@@ -159,27 +159,29 @@ Backup, restore, prune, and delete-all operations share an exclusive lock. If an
 
 The host has successfully run backups, interactive restore, manual pruning, and the guarded delete-all operation. Repository integrity checks have also completed successfully; they are now scheduled weekly on Saturday. The restore selector has been used to restore both the BookOrbit file snapshot and the PostgreSQL dump snapshot to isolated locations. The SQL dumps were imported into separate validation PostgreSQL containers; read-only per-table row-count comparisons matched for the reported tables. The file restore and SQL restore were validated separately, not as a full application cutover.
 
-A subsequent recovery exercise on an empty NixOS machine successfully retrieved and restored backup data. This provides evidence that the recovery path works beyond the original host. It does not establish a complete, automated rebuild of all services or prove application-level startup against the recovered databases.
+A recovery exercise on an empty NixOS machine successfully retrieved the remote Rustic repository and restored backup data. The maintainer has reconfirmed that independent credential access, Filen access, and backups work as expected. This provides evidence that the recovery path works beyond the original host.
 
-The configured backup and weekly prune timers have been enabled on `irkalla` and confirmed working by the maintainer. Filen quota must still be monitored as data grows.
+This does not establish a complete, automated rebuild of all services or prove application-level startup against the recovered databases. The exercise validated retrieval and restoration; application cutover remains an operator task.
 
-## Clean-machine recovery outline
+The configured backup and weekly prune timers have been enabled on `irkalla` and confirmed working by the maintainer. The post-backup quota check uses the pinned rclone Filen backend's account-usage endpoint.
 
-1. Install NixOS on replacement storage. Adapt the host hardware configuration for the replacement filesystems and confirm that the data filesystem is mounted at `/workspace`. The repository's current hardware UUIDs refer to the original machine.
-2. Retrieve this repository and its flake inputs from GitHub. The tracked `secrets/secrets.yaml` contains ciphertext; GitHub access alone does not decrypt it.
-3. Retrieve the Filen login credentials and the independent Rustic repository password from Bitwarden.
-4. Use the Filen account to retrieve the off-host SOPS age recovery identity. Keep it in a private location.
-5. Verify SOPS decryption without displaying plaintext:
+## Recovery quick reference
 
-   ```sh
-   SOPS_AGE_KEY_FILE=/secure/path/sops-recovery.txt \
-     sops decrypt --output /dev/null secrets/secrets.yaml
-   ```
+Keep these locations straight; the secret values themselves belong only in their existing secure stores:
 
-6. After decryption, recover the Filen API key through a protected secret-handling workflow. Do not print decrypted YAML or put the API key in shell arguments, logs, or the Nix store.
-7. Provide Rustic with the repository password through a private password file and configure rclone's Filen backend using the recovered account credentials. Do not initialize the existing repository during recovery.
-8. List snapshots and select them by snapshot ID and recorded paths. Do not assume that `latest` is the data set required.
-9. Restore the BookOrbit file snapshot and SQL dump snapshot to new, isolated destinations. Confirm the restored contents before using them.
-10. Import SQL dumps only into clean, compatible PostgreSQL clusters. Recreate service configuration and dependencies, then perform application-level validation before directing users or traffic to the recovered services.
+| Needed item | Where to find it |
+|---|---|
+| Filen login credentials | Bitwarden |
+| Rustic repository password | Bitwarden |
+| SOPS age recovery identity | Filen |
+| Encrypted service secrets | `secrets/secrets.yaml` in the Git repository |
+| Rustic repository | `rclone:filen:Backups/irkalla` |
 
-The recovery outline describes dependencies and safe ordering; it is not a fully automated bare-metal restore procedure. In particular, replacement disk layout, exact service cutover, and application-level validation remain operator tasks.
+The repository contains two backup sets:
+
+- `bookorbit-files`: BookOrbit books and application data.
+- `postgresql-dumps`: logical dumps of the BookOrbit and Miniflux PostgreSQL clusters.
+
+Restore snapshots to an isolated destination first. The SQL dumps contain destructive statements and must only be imported into clean, compatible PostgreSQL clusters. Do not initialize the existing Rustic repository during recovery.
+
+The repository's hardware UUIDs refer to the original machine, so replacement storage and filesystem configuration may need adapting. A full application cutover and validation against recovered databases are not part of the tested restore exercise.

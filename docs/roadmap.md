@@ -40,7 +40,7 @@ When updating the roadmap:
 | 4 | CI and configuration validation | Complete |
 | 5 | Service lifecycle and management | Complete |
 | 6 | Operational visibility | Complete |
-| 7 | Maintenance and recovery readiness | In progress |
+| 7 | Maintenance and recovery readiness | Complete |
 | 8 | Security audit | Planned |
 | 9 | Hardware and storage resilience | Planned |
 
@@ -65,7 +65,7 @@ Infrastructure expansion, separate monitoring stacks, and general usability auto
 
 ## Deferred and cross-phase considerations
 
-See [deferred considerations](roadmap/deferred.md).
+See [deferred considerations](roadmap/deferred.md). Longer-term implementation tasks are tracked in [docs/todo](todo/README.md).
 
 ## Change history
 
