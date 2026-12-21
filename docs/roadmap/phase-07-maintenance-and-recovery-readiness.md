@@ -31,7 +31,7 @@ See [system operations](../operations.md) for the procedures and safeguards.
 
 ## 3. Backup capacity and maintenance
 
-**Status: Assessed**
+**Status: Verified**
 
 - Filen quota: 10 GB.
 - Latest usage estimate from the maintainer: approximately 20 KB.
@@ -39,6 +39,7 @@ See [system operations](../operations.md) for the procedures and safeguards.
 - Each backup attempt checks account-wide Filen free space before and after the upload attempt. It reports notice/warning/critical levels below 50%/20%/10% free; unrelated files in the Filen account are included in this calculation.
 - After the upload attempt, the runner separately measures the Rustic repository size. Repository size does not determine the capacity warning level.
 - Capacity and repository-size checks are informational. A failed backup remains a failed operation, while lookup failures do not independently fail a successful backup.
+- The backup status dashboard reports account-wide Filen quota usage, Rustic repository size, snapshot history, latest snapshot and freshness. The latest-snapshot parser was corrected to handle Rustic's grouped JSON output and confirmed against the live repository after activation.
 - Reports currently go to the `backup now` CLI output and system journal. External notifications are deferred to the future notification center; see [TODOs](../todo/README.md).
 - No continuous monitoring service or separate quota automation is needed. Revisit retention or storage capacity only if growth makes it necessary.
 
@@ -62,6 +63,7 @@ The exercise validated file and database-dump restoration. It did not constitute
 - Routine NixOS, container, backup, rollback, and recovery procedures are documented.
 - Recovery documentation avoids repeating obvious setup steps and does not duplicate secret values.
 - Significant architectural decisions are recorded in ADRs.
+- Deferred notification-center integration is tracked in the dedicated TODO document and linked from the TODO index.
 
 ## Completion criteria
 
@@ -69,8 +71,10 @@ The exercise validated file and database-dump restoration. It did not constitute
 - [x] Application and database updates have distinct, documented procedures.
 - [x] Application rollback and database upgrade procedures have been tested.
 - [x] Backup capacity is understood and does not currently require intervention.
+- [x] Backup status correctly reports the latest snapshot from the live Rustic repository.
 - [x] Recovery credentials and repository access have been independently verified.
 - [x] Clean-machine backup retrieval and restoration have succeeded.
 - [x] Operational documentation reflects the implemented workflows and known recovery limits.
+- [x] Deferred notification-center work is recorded without introducing a premature notification service.
 
 **Working rule:** No new infrastructure or automation by default. Prefer improving existing workflows and verifying reliability.
