@@ -57,7 +57,7 @@ show_failed_units() {
   if [[ -z "$failed" ]]; then
     echo "None"
   else
-    printf '%s\\n' "$failed"
+    printf '%s\n' "$failed"
   fi
 }
 show_storage() {
