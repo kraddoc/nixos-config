@@ -85,7 +85,7 @@ let
         and (.used | type == "number" and . >= 0)
         and (.free | type == "number" and . >= 0)
       ' >/dev/null 2>&1; then
-        echo "WARNING: Filen returned an invalid account-capacity response during the ${stage} check." >&2
+        echo "WARNING: Filen returned an invalid account-capacity response during the ''${stage} check." >&2
         return 0
       fi
 
