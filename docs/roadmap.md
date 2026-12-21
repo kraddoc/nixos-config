@@ -65,7 +65,7 @@ Infrastructure expansion, separate monitoring stacks, and general usability auto
 
 ## Deferred and cross-phase considerations
 
-See [deferred considerations](roadmap/deferred.md).
+See [deferred considerations](roadmap/deferred.md). Longer-term implementation tasks are tracked in [docs/todo](todo/README.md).
 
 ## Change history
 
