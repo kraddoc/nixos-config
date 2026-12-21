@@ -262,12 +262,19 @@ case "$command" in
   now)
     journal_cursor=""
     quota_report=""
+    backup_result=0
     journal_cursor="$(run_privileged journalctl -n 0 --show-cursor --no-pager 2>/dev/null | sed -n 's/^-- cursor: //p')"
-    run_privileged systemctl start rustic-backup.service
+
+    if run_privileged systemctl start rustic-backup.service; then
+      :
+    else
+      backup_result=$?
+    fi
+
     if [[ -n "$journal_cursor" ]]; then
       quota_report="$(
         run_privileged journalctl -u rustic-backup.service --after-cursor="$journal_cursor" -o cat --no-pager 2>/dev/null |
-          grep -E '^(Filen storage:|WARNING: (Could not query Filen|Filen returned|Filen storage usage))' || true
+          grep -E '^(Filen capacity|Filen backup repository|NOTICE: Filen|WARNING: (Could not query Filen|Filen returned|Could not measure the Rustic)|CRITICAL: Filen|ERROR: Rustic backup)' || true
       )"
       if [[ -n "$quota_report" ]]; then
         echo
@@ -275,6 +282,14 @@ case "$command" in
         printf '%s\n' "$quota_report"
       fi
     fi
+
+    if (( backup_result != 0 )); then
+      echo
+      echo "Backup command failed. Recent service log:"
+      run_privileged journalctl -u rustic-backup.service -n 30 -o cat --no-pager || true
+      exit "$backup_result"
+    fi
+
     echo "Backup command completed."
     echo
     show_status
