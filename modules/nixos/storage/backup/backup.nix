@@ -152,6 +152,9 @@ let
         ${pkgs.rustic}/bin/rustic -P backup snapshots --all
         ;;
       status)
+        # Capacity is independent of Rustic snapshot metadata: report it even
+        # when the repository query fails.
+        check_filen_storage "status" true
         snapshot_json="$("${pkgs.rustic}/bin/rustic" -P backup snapshots --json)"
         summary="$(printf '%s\n' "$snapshot_json" | "${pkgs.jq}/bin/jq" -cs '
           [
@@ -170,7 +173,6 @@ let
             }
         ')"
         printf 'SNAPSHOT_SUMMARY %s\n' "$summary"
-        check_filen_storage "status" true
         ;;
       check)
         ${pkgs.rustic}/bin/rustic -P backup check
