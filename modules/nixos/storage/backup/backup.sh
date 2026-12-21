@@ -93,7 +93,7 @@ show_unit_result() {
   fi
 }
 
-show_repository_status() {
+show_storage_status() {
   local cursor log summary capacity repository_size warnings free_percent state status_result busy=0 unit
   for unit in rustic-backup.service rustic-backup-prune.service rustic-backup-check.service rustic-backup-status.service; do
     if run_privileged systemctl is-active --quiet "$unit" 2>/dev/null; then
@@ -291,7 +291,7 @@ show_status() {
 
   echo
   section "STORAGE"
-  show_repository_status
+  show_storage_status
 
   section "MAINTENANCE"
   show_unit_result rustic-backup-prune.service "Last prune"
