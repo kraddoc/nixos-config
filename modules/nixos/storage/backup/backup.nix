@@ -80,7 +80,7 @@ let
         return 0
       fi
 
-      if ! printf '%s\\n' "$quota_json" | "${pkgs.jq}/bin/jq" -e '
+      if ! printf '%s\n' "$quota_json" | "${pkgs.jq}/bin/jq" -e '
         (.total | type == "number" and . > 0)
         and (.used | type == "number" and . >= 0)
         and (.free | type == "number" and . >= 0)
@@ -90,15 +90,15 @@ let
       fi
 
       read -r total used free < <(
-        printf '%s\\n' "$quota_json" | "${pkgs.jq}/bin/jq" -r '[.total, .used, .free] | @tsv'
+        printf '%s\n' "$quota_json" | "${pkgs.jq}/bin/jq" -r '[.total, .used, .free] | @tsv'
       )
       used_percent=$((used * 100 / total))
       warning_bytes=$((5 * 1024 * 1024 * 1024))
 
-      printf 'Filen storage: %s used / %s total (%s%%); %s free.\\n' \\
-        "$("${pkgs.coreutils}/bin/numfmt" --to=iec-i --suffix=B "$used")" \\
-        "$("${pkgs.coreutils}/bin/numfmt" --to=iec-i --suffix=B "$total")" \\
-        "$used_percent" \\
+      printf 'Filen storage: %s used / %s total (%s%%); %s free.\n' \
+        "$("${pkgs.coreutils}/bin/numfmt" --to=iec-i --suffix=B "$used")" \
+        "$("${pkgs.coreutils}/bin/numfmt" --to=iec-i --suffix=B "$total")" \
+        "$used_percent" \
         "$("${pkgs.coreutils}/bin/numfmt" --to=iec-i --suffix=B "$free")"
 
       if (( used >= warning_bytes || used_percent >= 50 )); then
