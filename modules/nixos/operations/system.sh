@@ -263,9 +263,21 @@ build_system() {
 switch_system() {
   require_flake
   run_root switch
-  [[ -x "$NIXOS_REBUILD" ]] || fail "nixos-rebuild is unavailable at $NIXOS_REBUILD."
-  echo "Activating checked-out configuration $SYSTEM_FLAKE_DIR#irkalla. Flake inputs will not be updated."
-  "$NIXOS_REBUILD" switch --flake "$SYSTEM_FLAKE_DIR#irkalla"
+  command -v nh >/dev/null 2>&1 || fail "nh is unavailable."
+  [[ -e /run/current-system ]] || fail "/run/current-system is unavailable; cannot compare against the installed system."
+
+  local build_dir
+  echo "Building and previewing package changes for $SYSTEM_FLAKE_DIR#irkalla..."
+  build_dir="$(mktemp -d "${TMPDIR:-/tmp}/system-switch-build.XXXXXX")" ||
+    fail "could not create a temporary build directory."
+  if ! (
+    trap 'rm -rf -- "$build_dir"' EXIT
+    cd "$build_dir"
+    nh os switch "$SYSTEM_FLAKE_DIR" -H irkalla --diff always
+  ); then
+    echo "System build, package comparison, or activation failed." >&2
+    return 1
+  fi
   echo "System activation completed. Verify the active generation and service health."
 }
 rollback_system() {
