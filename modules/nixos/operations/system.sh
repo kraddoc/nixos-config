@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-SYSTEM_FLAKE_DIR="\${SYSTEM_FLAKE_DIR:-/home/nergal/projects/nixos-config}"
+SYSTEM_FLAKE_DIR="${SYSTEM_FLAKE_DIR:-/home/nergal/projects/nixos-config}"
 SYSTEM_PROFILE=/nix/var/nix/profiles/system
 SUDO_WRAPPER=/run/wrappers/bin/sudo
 NIXOS_REBUILD=/run/current-system/sw/bin/nixos-rebuild
@@ -38,7 +38,7 @@ HELP
 fail() { printf 'system: %s\n' "$*" >&2; exit 1; }
 section() {
   printf '\n%s\n' "$1"
-  printf '%s\n' "$(printf '%*s' "\${#1}" '' | tr ' ' '-')"
+  printf '%s\n' "$(printf '%*s' "${#1}" '' | tr ' ' '-')"
 }
 require_flake() {
   [[ -d "$SYSTEM_FLAKE_DIR" && -f "$SYSTEM_FLAKE_DIR/flake.nix" ]] ||
@@ -61,7 +61,7 @@ show_storage() {
   for path in / /workspace; do
     if mountpoint -q -- "$path"; then
       details="$(findmnt --noheadings --output SOURCE,FSTYPE --target "$path" 2>/dev/null || true)"
-      printf '%-12s %s\n' "$path" "\${details:-mounted; source unavailable}"
+      printf '%-12s %s\n' "$path" "${details:-mounted; source unavailable}"
       df -hP -- "$path" | tail -n 1
     else
       printf '%-12s NOT MOUNTED\n' "$path"
@@ -113,7 +113,7 @@ switch_system() {
   echo "System activation completed. Verify the active generation and service health."
 }
 rollback_system() {
-  local generation="\${1:-}"
+  local generation="${1:-}"
   run_root rollback "$generation"
   [[ -e "$SYSTEM_PROFILE" ]] || fail "system profile not found: $SYSTEM_PROFILE"
   if [[ -z "$generation" ]]; then
@@ -125,7 +125,7 @@ rollback_system() {
     [[ "$generation" =~ ^[0-9]+$ ]] || fail "generation must be a positive integer."
     local rows current
     rows="$(nix-env --profile "$SYSTEM_PROFILE" --list-generations)"
-    grep -Eq "^[[:space:]]*\${generation}[[:space:]]" <<<"$rows" || fail "system generation $generation is not installed."
+    grep -Eq "^[[:space:]]*${generation}[[:space:]]" <<<"$rows" || fail "system generation $generation is not installed."
     current="$(awk '$4 == "(current)" { print $1 }' <<<"$rows")"
     [[ "$generation" != "$current" ]] || fail "generation $generation is already current."
     echo "System generation $generation will be activated and made the boot default."
@@ -138,7 +138,7 @@ rollback_system() {
 }
 clean_system() {
   local apply=false
-  if [[ "\${1:-}" == --apply ]]; then apply=true
+  if [[ "${1:-}" == --apply ]]; then apply=true
   elif [[ "$#" -ne 0 ]]; then usage >&2; exit 2
   fi
   if [[ "$apply" == true ]]; then run_root clean --apply; else run_root clean; fi
@@ -155,7 +155,7 @@ clean_system() {
   echo "Cleanup completed."
 }
 
-command_name="\${1:-status}"
+command_name="${1:-status}"
 case "$command_name" in
   status)
     [[ "$#" -le 1 ]] || { usage >&2; exit 2; }
@@ -172,7 +172,7 @@ case "$command_name" in
   build) [[ "$#" -eq 1 ]] || { usage >&2; exit 2; }; build_system ;;
   switch) [[ "$#" -eq 1 ]] || { usage >&2; exit 2; }; switch_system ;;
   generations|list-generations) [[ "$#" -eq 1 ]] || { usage >&2; exit 2; }; show_generations ;;
-  rollback) [[ "$#" -le 2 ]] || { usage >&2; exit 2; }; shift; rollback_system "\${1:-}" ;;
+  rollback) [[ "$#" -le 2 ]] || { usage >&2; exit 2; }; shift; rollback_system "${1:-}" ;;
   clean) shift; clean_system "$@" ;;
   help|-h|--help) [[ "$#" -eq 1 ]] || { usage >&2; exit 2; }; usage ;;
   *) printf 'system: unknown command: %s\n' "$command_name" >&2; usage >&2; exit 2 ;;
