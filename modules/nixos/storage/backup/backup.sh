@@ -260,7 +260,20 @@ HELP
 command="${1:-help}"
 case "$command" in
   now)
+    local journal_cursor quota_report
+    journal_cursor="$(run_privileged journalctl -n 0 --show-cursor --no-pager 2>/dev/null | sed -n 's/^-- cursor: //p')"
     run_privileged systemctl start rustic-backup.service
+    if [[ -n "$journal_cursor" ]]; then
+      quota_report="$(
+        run_privileged journalctl -u rustic-backup.service --after-cursor="$journal_cursor" -o cat --no-pager 2>/dev/null |
+          grep -E '^(Filen storage:|WARNING: (Could not query Filen|Filen returned|Filen storage usage))' || true
+      )"
+      if [[ -n "$quota_report" ]]; then
+        echo
+        echo "FILEN STORAGE"
+        printf '%s\\n' "$quota_report"
+      fi
+    fi
     echo "Backup command completed."
     echo
     show_status
