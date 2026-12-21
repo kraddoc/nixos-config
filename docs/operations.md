@@ -216,9 +216,11 @@ system clean --apply
   without activation.
 - **switch** builds and activates that same checkout. It never updates flake
   inputs implicitly and requires privilege escalation.
-- **generations** lists generations in the NixOS system profile. A profile
-  generation is not proof that its corresponding systemd-boot entry and ESP
-  files are present or bootable; inspect the bootloader separately.
+- **generations** lists generations in the root-owned NixOS system profile.
+  The command uses the system CLI's sudo wrapper because Nix needs write access
+  to the profile lock even for this listing operation. A profile generation
+  is not proof that its corresponding systemd-boot entry and ESP files are
+  present or bootable; inspect the bootloader separately.
 - **rollback** activates the previous generation. Supplying a generation
   number selects that installed generation explicitly. Both forms require
   typing the requested confirmation phrase. A rollback changes the active
