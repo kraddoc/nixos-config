@@ -96,7 +96,7 @@ update_inputs() {
   [[ "$branch" != main ]] || fail "refusing to update flake.lock on main; create a feature branch first."
   git -C "$SYSTEM_FLAKE_DIR" diff --quiet -- flake.lock || fail "flake.lock has unstaged changes; review or commit them first."
   git -C "$SYSTEM_FLAKE_DIR" diff --cached --quiet -- flake.lock || fail "flake.lock has staged changes; commit them first."
-  printf 'Flake directory: %s\\nBranch: %s\\n' "$SYSTEM_FLAKE_DIR" "$branch"
+  printf 'Flake directory: %s\nBranch: %s\n' "$SYSTEM_FLAKE_DIR" "$branch"
   echo "Updating inputs. This modifies flake.lock only; it does not build or activate the system."
   (cd "$SYSTEM_FLAKE_DIR" && nix flake update)
   echo "Input update completed. Review the resulting lockfile diff:"
@@ -211,7 +211,7 @@ update_workflow() {
   echo
   echo "Update branch pushed successfully."
   echo "Open a pull request for review:"
-  printf 'https://github.com/kraddoc/nixos-config/compare/main...%s?expand=1\\n' "$compare_branch"
+  printf 'https://github.com/kraddoc/nixos-config/compare/main...%s?expand=1\n' "$compare_branch"
   echo "No pull request was created or merged, and the running system was not changed."
 }
 
