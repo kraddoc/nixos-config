@@ -70,13 +70,13 @@ let
     export RUSTIC_CACHE_DIR="/var/cache/rustic"
 
     check_filen_storage() {
-      local quota_json total used free used_percent warning_bytes
+      local stage="$1" include_repository_size="${2:-false}"
+      local quota_json total used free free_percent repository_json repository_bytes repository_count
 
-      # Query Filen's account quota through rclone's native Filen backend.
-      # This is informational only: an unavailable quota endpoint must not
-      # turn an otherwise successful backup into a failure.
+      # This measures the entire Filen account, including files unrelated to
+      # Rustic. Quota lookup is informational and must never block a backup.
       if ! quota_json="$("${pkgs.rclone}/bin/rclone" about filen: --json 2>/dev/null)"; then
-        echo "WARNING: Could not query Filen storage usage; backup completed without a quota check." >&2
+        echo "WARNING: Could not query Filen account capacity during the ${stage} check." >&2
         return 0
       fi
 
@@ -85,24 +85,48 @@ let
         and (.used | type == "number" and . >= 0)
         and (.free | type == "number" and . >= 0)
       ' >/dev/null 2>&1; then
-        echo "WARNING: Filen returned an unrecognized storage-usage response; backup completed without a quota check." >&2
+        echo "WARNING: Filen returned an invalid account-capacity response during the ${stage} check." >&2
         return 0
       fi
 
       read -r total used free < <(
         printf '%s\n' "$quota_json" | "${pkgs.jq}/bin/jq" -r '[.total, .used, .free] | @tsv'
       )
-      used_percent=$((used * 100 / total))
-      warning_bytes=$((5 * 1024 * 1024 * 1024))
+      free_percent=$((free * 100 / total))
 
-      printf 'Filen storage: %s used / %s total (%s%%); %s free.\n' \
-        "$("${pkgs.coreutils}/bin/numfmt" --to=iec-i --suffix=B "$used")" \
+      printf 'Filen capacity (%s): %s free / %s total (%s%% free); %s used.\n' \
+        "$stage" \
+        "$("${pkgs.coreutils}/bin/numfmt" --to=iec-i --suffix=B "$free")" \
         "$("${pkgs.coreutils}/bin/numfmt" --to=iec-i --suffix=B "$total")" \
-        "$used_percent" \
-        "$("${pkgs.coreutils}/bin/numfmt" --to=iec-i --suffix=B "$free")"
+        "$free_percent" \
+        "$("${pkgs.coreutils}/bin/numfmt" --to=iec-i --suffix=B "$used")"
 
-      if (( used >= warning_bytes || used_percent >= 50 )); then
-        echo "WARNING: Filen storage usage has reached the warning threshold (at least 5 GiB used or 50% of quota used)." >&2
+      if (( free * 100 < total * 10 )); then
+        echo "CRITICAL: Less than 10% of the Filen account quota is free." >&2
+      elif (( free * 100 < total * 20 )); then
+        echo "WARNING: Less than 20% of the Filen account quota is free." >&2
+      elif (( free * 100 < total * 50 )); then
+        echo "NOTICE: Less than 50% of the Filen account quota is free." >&2
+      fi
+
+      if [[ "$include_repository_size" == "true" ]]; then
+        # Measure only the Rustic repository separately. This does not affect
+        # capacity thresholds, which always use account-wide free space.
+        if ! repository_json="$("${pkgs.rclone}/bin/rclone" size filen:Backups/irkalla --json 2>/dev/null)"; then
+          echo "WARNING: Could not measure the Rustic backup repository size." >&2
+        elif printf '%s\n' "$repository_json" | "${pkgs.jq}/bin/jq" -e '
+          (.bytes | type == "number" and . >= 0)
+          and (.count | type == "number" and . >= 0)
+        ' >/dev/null 2>&1; then
+          read -r repository_bytes repository_count < <(
+            printf '%s\n' "$repository_json" | "${pkgs.jq}/bin/jq" -r '[.bytes, .count] | @tsv'
+          )
+          printf 'Filen backup repository: %s across %s objects.\n' \
+            "$("${pkgs.coreutils}/bin/numfmt" --to=iec-i --suffix=B "$repository_bytes")" \
+            "$repository_count"
+        else
+          echo "WARNING: Filen returned an invalid backup-repository size response." >&2
+        fi
       fi
     }
 
@@ -151,6 +175,9 @@ let
         ${pkgs.rustic}/bin/rustic -P backup check
         ;;
       backup)
+        # Preflight is informational: attempt the backup even when capacity is low
+        # or the quota endpoint is unavailable.
+        check_filen_storage "before backup"
         install -d -m 0700 "$staging"
 
         umask 077
@@ -162,8 +189,14 @@ let
           pg_dumpall --clean --if-exists --username=miniflux \
           > "$staging/miniflux.sql"
 
-        ${pkgs.rustic}/bin/rustic -P backup backup
-        check_filen_storage
+        if ${pkgs.rustic}/bin/rustic -P backup backup; then
+          check_filen_storage "after backup" true
+        else
+          backup_status=$?
+          echo "ERROR: Rustic backup failed; checking Filen capacity after the failed attempt." >&2
+          check_filen_storage "after failed backup" true
+          exit "$backup_status"
+        fi
         ;;
       *)
         echo "Unknown operation: $mode" >&2
