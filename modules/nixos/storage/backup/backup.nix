@@ -157,18 +157,19 @@ let
         check_filen_storage "status" true
         snapshot_json="$("${pkgs.rustic}/bin/rustic" -P backup snapshots --json)"
         summary="$(printf '%s\n' "$snapshot_json" | "${pkgs.jq}/bin/jq" -cs '
+          # Rustic emits either a plain snapshot array (when ungrouped) or
+          # an array of groups, each containing its own snapshots array.
+          # Unwrap both levels before selecting the newest snapshot.
           [
             .[]
-            | if type == "array" then .[]
-              elif type == "object" and (.snapshots | type) == "array" then .snapshots[]
-              else .
-              end
+            | if type == "array" then .[] else . end
+            | if type == "object" and (.snapshots | type) == "array" then .snapshots[] else . end
           ]
           | sort_by(.time // .timestamp // "")
           | . as $items
           | {
               count: ($items | length),
-              latest_id: (($items | last // {}).id // ($items | last // {}).snapshot_id // "none"),
+              latest_id: (($items | last // {}).id // ($items | last // {}).snapshot_id // ($items | last // {}).short_id // "none"),
               latest_time: (($items | last // {}).time // ($items | last // {}).timestamp // "unknown")
             }
         ')"
