@@ -108,9 +108,9 @@ update_workflow() {
   require_flake
   command -v git >/dev/null 2>&1 || fail "git is unavailable."
   command -v nix >/dev/null 2>&1 || fail "nix is unavailable."
-  command -v nvd >/dev/null 2>&1 || fail "nvd is unavailable."
+  command -v nh >/dev/null 2>&1 || fail "nh is unavailable."
 
-  local branch status counts ahead behind remote_branch compare_branch new_system answer
+  local branch status counts ahead behind remote_branch compare_branch build_dir answer
   branch="$(git -C "$SYSTEM_FLAKE_DIR" branch --show-current)" ||
     fail "cannot determine the current Git branch."
   [[ "$branch" == main ]] ||
@@ -191,15 +191,6 @@ update_workflow() {
     return 1
   fi
 
-  echo "Building the proposed Irkalla system closure for a package comparison..."
-  if ! new_system="$(nix build --no-link --print-out-paths "$SYSTEM_FLAKE_DIR#nixosConfigurations.irkalla.config.system.build.toplevel")"; then
-    echo "Could not build the proposed system closure. The branch and lockfile are preserved: $branch" >&2
-    return 1
-  fi
-  [[ -n "$new_system" && -e "$new_system" ]] || {
-    echo "Nix did not return a usable system closure. The branch and lockfile are preserved: $branch" >&2
-    return 1
-  }
   [[ -e /run/current-system ]] || {
     echo "/run/current-system is unavailable; cannot compare against the installed system." >&2
     echo "The branch and lockfile are preserved: $branch" >&2
@@ -207,8 +198,17 @@ update_workflow() {
   }
 
   section "PACKAGE CHANGES: INSTALLED SYSTEM -> PROPOSED SYSTEM"
-  if ! nvd diff /run/current-system "$new_system"; then
-    echo "Package comparison failed. The branch and lockfile are preserved: $branch" >&2
+  echo "Building the proposed Irkalla system and comparing packages with the installed generation..."
+  build_dir="$(mktemp -d "${TMPDIR:-/tmp}/system-update-build.XXXXXX")" || {
+    echo "Could not create a temporary build directory. The branch and lockfile are preserved: $branch" >&2
+    return 1
+  }
+  if ! (
+    trap 'rm -rf -- "$build_dir"' EXIT
+    cd "$build_dir"
+    nh os build "$SYSTEM_FLAKE_DIR" -H irkalla --diff always
+  ); then
+    echo "System build or package comparison failed. The branch and lockfile are preserved: $branch" >&2
     return 1
   fi
 
