@@ -1,6 +1,6 @@
 # Phase 7 — Maintenance & Recovery Readiness
 
-**Status: In progress**
+**Status: Complete**
 
 **Goal:** Make routine system updates predictable, safe, and reversible, while ensuring the system can be recovered without relying on undocumented knowledge or fragile manual steps.
 
@@ -8,51 +8,65 @@
 
 ## 1. NixOS update management
 
-- Establish a regular update cadence.
-- Define a procedure for reviewing `flake.lock` changes.
-- Document pre-update and post-update checks.
-- Verify NixOS generation rollback.
-- Ensure updates follow the feature-branch and pull-request workflow.
-- Integrate update, build, activation, generation inspection, rollback, and guarded cleanup into the `system` CLI. The implementation is in progress; merge, CI, and host runtime verification remain outstanding.
+**Status: Verified**
+
+- The `system` CLI provides feature-branch-only flake updates, build, switch, generation inspection, rollback, and guarded cleanup.
+- Flake updates change `flake.lock` only; build and activation remain explicit operations.
+- Updates follow the feature-branch and pull-request workflow.
+- Generation rollback was fixed for flake-based systems and confirmed working by the maintainer.
+- Old `nh` aliases were removed in favor of the unified `system` interface.
+
+See [system operations](../operations.md) and the relevant maintenance ADRs.
 
 ## 2. Container update management
 
-- Establish a procedure for reviewing upstream image updates.
-- Document application update and rollback procedures.
-- Verify application rollback in an isolated environment.
-- Define a separate procedure for PostgreSQL major-version upgrades.
-- Preserve existing database safeguards.
+**Status: Verified**
+
+- Application image updates and rollbacks use the `services` CLI.
+- Database updates are separate, explicit operations with pre-update backups and dependent-service handling.
+- Application rollback and PostgreSQL upgrade procedures have been tested and confirmed working by the maintainer.
+- Database image rollback is deliberately not automated because restoring an older image does not reverse on-disk format changes or database migrations.
+
+See [system operations](../operations.md) for the procedures and safeguards.
 
 ## 3. Backup capacity and maintenance
 
-- Audit current Filen quota usage and backup growth.
-- Establish storage capacity thresholds and intervention procedures.
-- Review backup retention and integrity-check schedules.
-- Determine when storage expansion or retention changes become necessary.
+**Status: Assessed**
+
+- Filen quota: 10 GB.
+- Latest usage estimate from the maintainer: approximately 20 KB.
+- Current capacity is not a concern. Existing retention remains unchanged: 7 daily, 4 weekly, and 3 monthly snapshots per host/label/path group.
+- Check usage manually during routine maintenance. Revisit retention or storage capacity only if growth makes it necessary; no quota-monitoring automation is warranted.
+
+See [backup and recovery](../backup-recovery.md).
 
 ## 4. Recovery readiness
 
-- Repeat the clean-machine recovery exercise.
-- Verify independent access to Bitwarden credentials and the SOPS recovery identity.
-- Test recovery of backup credentials and repository access.
-- Identify fragile or unnecessarily manual recovery steps.
-- Improve documentation where necessary.
+**Status: Verified**
+
+- A clean-machine recovery exercise successfully accessed the remote Rustic repository and restored backup data.
+- The off-host SOPS recovery identity was tested against the encrypted repository payload.
+- The maintainer has reconfirmed that the independent credentials, Filen access, and backups work as expected.
+- Recovery notes now focus on the few details that are useful to retain: credential locations, repository location, backup contents, and the important restore safety constraint.
+
+The exercise validated file and database-dump restoration. It did not constitute a complete application cutover or prove application startup against the recovered databases; those remain outside the scope of this phase.
 
 ## 5. Maintenance documentation
 
-- Consolidate routine maintenance procedures.
-- Document update, rollback, backup, and recovery workflows.
-- Establish a lightweight maintenance checklist.
-- Record significant architectural decisions in ADRs.
+**Status: Complete**
+
+- Routine NixOS, container, backup, rollback, and recovery procedures are documented.
+- Recovery documentation avoids repeating obvious setup steps and does not duplicate secret values.
+- Significant architectural decisions are recorded in ADRs.
 
 ## Completion criteria
 
-- NixOS updates can be reviewed, applied, and rolled back predictably.
-- Application and database updates have distinct, documented procedures.
-- Application rollback has been tested.
-- Backup capacity is understood, with intervention thresholds established.
-- Recovery credentials and repository access have been independently verified.
-- Clean-machine recovery has been repeated successfully.
-- Operational documentation reflects the actual system.
+- [x] NixOS updates can be reviewed, applied, and rolled back predictably.
+- [x] Application and database updates have distinct, documented procedures.
+- [x] Application rollback and database upgrade procedures have been tested.
+- [x] Backup capacity is understood and does not currently require intervention.
+- [x] Recovery credentials and repository access have been independently verified.
+- [x] Clean-machine backup retrieval and restoration have succeeded.
+- [x] Operational documentation reflects the implemented workflows and known recovery limits.
 
 **Working rule:** No new infrastructure or automation by default. Prefer improving existing workflows and verifying reliability.
