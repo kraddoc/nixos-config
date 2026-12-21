@@ -67,7 +67,7 @@ Run the following as your normal user. The `backup` command requests administrat
 | Command | Behavior |
 |---|---|
 | `backup now` | Run a full backup immediately, report the Filen quota check, then show backup history and timer state. |
-| `backup status` | Show recent backup attempts, backup freshness, timer state and last/next triggers, latest prune and integrity-check results, and a live read-only repository/snapshot summary. |
+| `backup status` | Show a grouped, colorized overview of backup health and recent runs, account-wide Filen capacity, Rustic repository size and snapshot summary, timer state and last/next triggers, and the latest prune and integrity-check results. Colors are disabled for non-interactive output and when `NO_COLOR` is set. |
 | `backup restore` | List snapshots, select one, and restore it to `/var/lib/rustic-restores/<snapshot-id>`. |
 | `backup prune` | Preview the retention plan, list snapshots that would be removed, and ask for confirmation before applying it. |
 | `backup delete-all` | Destructively remove every snapshot and prune unreferenced repository data after an exact confirmation phrase. |
