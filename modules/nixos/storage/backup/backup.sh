@@ -272,7 +272,7 @@ case "$command" in
       if [[ -n "$quota_report" ]]; then
         echo
         echo "FILEN STORAGE"
-        printf '%s\\n' "$quota_report"
+        printf '%s\n' "$quota_report"
       fi
     fi
     echo "Backup command completed."
