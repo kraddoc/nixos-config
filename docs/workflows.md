@@ -62,15 +62,16 @@ The workflow builds the same four checks as the local canonical command. The Git
 
 ## Updating inputs
 
-To update all locked inputs:
+Update flake inputs through the `system` CLI while working on a feature branch:
 
 ```sh
-nix flake update
+system update
+git diff -- flake.lock
 ```
 
-This changes `flake.lock`; inspect and review that change separately. It does not itself activate a system. The `nxupd` alias is different: it asks `nh` to update inputs while switching the host, so it both updates and deploys.
+The command refuses to update on `main`, refuses a detached HEAD, and refuses when `flake.lock` already has staged or unstaged changes. It runs `nix flake update` in the configured system flake directory and changes the lock file only. It does not build or activate the host. Review the lockfile changes and the resulting dependency versions before committing.
 
-To update only the SOPS integration input, use `nix flake lock --update-input sops-nix` and review both `flake.nix` and `flake.lock`. This changes the dependency lock; it does not deploy. See [secrets](secrets.md) for encrypted secret editing and recipient management.
+For a targeted input update, use the native command from the flake directory, for example `nix flake lock --update-input sops-nix`; review both `flake.nix` and `flake.lock`. This also does not deploy. See [secrets](secrets.md) for encrypted secret editing and recipient management.
 
 ## Service image updates
 
@@ -93,15 +94,38 @@ The service CLI does not change the NixOS configuration or activate a system gen
 
 ## Deployment
 
-The Home Manager Zsh aliases are defined in `modules/home-manager/shell/zsh/aliases.nix`:
+NixOS maintenance is exposed through the `system` CLI:
 
-- `nxsw`: `nh os switch` for the configured flake and host `irkalla`.
-- `nxupd`: `nh os switch --update` for that flake and host.
+```sh
+system build
+system switch
+system generations
+```
 
-Both commands build and activate a system generation; `nxsw` makes it the boot default. Do not run them without explicit deployment authorization. No deployment was performed during this documentation task.
+`system build` builds the current checkout without activation. `system switch` builds and activates the configured `irkalla` configuration and never updates flake inputs. It requires authorization to deploy and prompts for privilege escalation. Do not run it until the corresponding changes have been reviewed and merged.
+
+The intended deployment workflow is:
+
+1. Create a feature branch.
+2. Run `system update` to update inputs; this modifies `flake.lock` only.
+3. Review the lockfile diff and commit the update.
+4. Run formatting, Statix, Deadnix, flake evaluation, and build checks.
+5. Open a pull request and wait for CI.
+6. Merge the pull request.
+7. Update the host checkout to the merged commit.
+8. Run `system switch` on Irkalla.
+9. Verify the active generation, bootloader entries, failed units, containers, and backups.
+
+CI remains read-only. It does not update inputs, activate configurations, roll back generations, or run cleanup.
 
 ## Recovery and rollback
 
-The locally installed `nh` exposes `nh os rollback`, which selects a previous system generation. It changes the active system and requires deployment authorization. Review `nh os rollback --help` and the available generations before using it.
+Use `system generations` to inspect installed system profile generations. The current generation is marked by Nix. The listing does not establish that every generation has a valid systemd-boot entry or complete ESP artifacts.
 
-The NixOS generation selector at boot is another recovery path when a new generation does not boot. This repository does not define application-level recovery procedures; persistent service data recovery is not documented as automated and is tracked in [operations](operations.md).
+`system rollback` activates the previous generation. `system rollback GENERATION` activates a selected installed generation. Both commands display the available generations and require an exact interactive confirmation. Activation changes the system profile and boot default; it does not restore persistent application data or reverse database migrations.
+
+If the current system cannot boot, use the systemd-boot menu to select an available older entry. The entry must still exist and reference valid files on the ESP; a Nix profile generation alone is insufficient. Verify the bootloader entries after the next planned deployment/bootloader rebuild.
+
+For cleanup, run `system clean` to preview the configured policy, then `system clean --apply` to confirm and execute it. The policy retains five generations and all generations newer than four days across profiles. Cleanup also removes stale GC roots and unreachable store paths, so generations and development environments outside the retention policy may no longer be recoverable. Do not run cleanup as a substitute for backup verification.
+
+This repository does not define application-level recovery procedures; persistent service data recovery is documented in [operations](operations.md) and [backup and recovery](backup-recovery.md).

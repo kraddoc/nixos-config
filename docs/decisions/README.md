@@ -24,6 +24,7 @@ Each ADR uses the same sections: context, decision, alternatives, consequences, 
 - [ADR-0010: Container readiness and persistent-service dependencies](0010-container-readiness-and-storage-dependencies.md)
 - [ADR-0011: Explicit container image updates and guarded rollback](0011-explicit-container-image-updates.md)
 - [ADR-0012: Operational visibility through native systemd and existing CLIs](0012-operational-visibility.md)
+- [ADR-0013: NixOS maintenance through the system CLI](0013-system-cli-nixos-maintenance.md)
 
 ## Current maintainer direction
 

@@ -1,4 +1,4 @@
-{ config, ... }:
+{ ... }:
 
 {
   programs.zsh.shellAliases = {
@@ -10,9 +10,6 @@
     cat = "bat";
     gst = "git status";
     ff = "fastfetch";
-    nxsw = "nh os switch ${config.xdg.userDirs.extraConfig.SYS_FLAKE} -H irkalla --out-link /tmp/nh-result";
-    nxupd = "nh os switch ${config.xdg.userDirs.extraConfig.SYS_FLAKE} -H irkalla --update --out-link /tmp/nh-result";
-    nxcl = "nh clean all --keep 5";
     cd = "z";
     ".." = "z ..";
     "..." = "z ../..";
