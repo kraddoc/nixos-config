@@ -57,7 +57,7 @@ Every update and rollback creates a Rustic backup first. If the backup fails, no
 
 Database image rollback is intentionally not automated. The previous database image is retained under the local tag `localhost/nixos-services-rollback/NAME:previous`, but restoring it does not reverse on-disk format changes. Restoring an application database dump is a separate recovery operation. If a database update fails, dependent applications are left stopped; restore the pre-change backup and verify the database before restarting them. Do not change PostgreSQL major versions as part of routine image updates.
 
-The CLI serializes update/check operations with a lock. It does not change NixOS configuration, update flake inputs, or activate a system generation. **nxupd** remains the NixOS/flake update-and-switch command; **services** handles application containers only.
+The CLI serializes update/check operations with a lock. It does not change NixOS configuration, update flake inputs, or activate a system generation. NixOS configuration maintenance is handled separately by the **system** CLI; **services** handles application containers only.
 
 ## Startup readiness and health checks
 
@@ -191,6 +191,67 @@ The configured retention policy keeps 7 daily, 4 weekly, and 3 monthly snapshots
 
 The host provides `backup now`, `backup status`, `backup restore`, `backup prune`, and the guarded `backup delete-all` command. Restores go to an isolated directory and do not modify live services or import SQL dumps. See [backup and recovery](backup-recovery.md) for credential dependencies, recovery procedure, and validation limits. The Filen quota is 10 GB and must be monitored.
 
+
+## NixOS maintenance
+
+The **system** CLI manages the checked-out NixOS configuration for host
+`irkalla`. Its default flake directory is
+`/home/nergal/projects/nixos-config`; set `SYSTEM_FLAKE_DIR` to override it.
+
+```sh
+system update
+system build
+system switch
+system generations
+system rollback
+system rollback 579
+system clean
+system clean --apply
+```
+
+- **update** runs `nix flake update` in the configured repository. It requires
+  a Git feature branch (not `main`) and a clean `flake.lock`. It changes
+  `flake.lock` only; it does not build or activate the system.
+- **build** builds `nixosConfigurations.irkalla` from the current checkout
+  without activation.
+- **switch** builds and activates that same checkout. It never updates flake
+  inputs implicitly and requires privilege escalation.
+- **generations** lists generations in the NixOS system profile. A profile
+  generation is not proof that its corresponding systemd-boot entry and ESP
+  files are present or bootable; inspect the bootloader separately.
+- **rollback** activates the previous generation. Supplying a generation
+  number selects that installed generation explicitly. Both forms require
+  typing the requested confirmation phrase. A rollback changes the active
+  system and boot default; it does not restore application data or reverse
+  database migrations.
+- **clean** previews the existing retention policy. **clean --apply** requires
+  an interactive confirmation before removing generations outside the policy
+  and collecting unreachable store paths. The policy retains five generations
+  and all generations newer than four days across profiles. The cleanup
+  backend also removes stale garbage-collection roots, which can include
+  `result` links and direnv environments. Do not treat cleanup as a substitute
+  for a verified backup.
+
+Flake updates should follow the repository review workflow: create a feature
+branch, run `system update`, review `flake.lock`, run formatting, linting,
+evaluation and build checks, open and merge a pull request, then run
+`system switch` on Irkalla. Verify the resulting generation and service
+health after activation. CI never runs update, switch, rollback, or cleanup.
+
+The previous Home Manager setting scheduled a user-level `nh clean user`
+operation with `--keep-since 4d --keep 5`; it cleaned the user's profiles,
+not the system profile. The removed `nxcl` alias was different: it ran
+`nh clean all --keep 5`, targeting all profiles but without the four-day age
+protection. The new `system clean` deliberately targets all profiles and
+combines both retention limits (`--keep-since 4d --keep 5`). It is manual and
+requires preview plus explicit confirmation; the old automatic user cleanup
+timer is removed.
+
+The cleanup implementation uses `nh` internally because its cleanup operation
+also manages profile generations and auxiliary GC roots; native
+`nix-collect-garbage` alone does not provide the same root-management
+behavior. The Home Manager `nh` configuration is removed. Use `system clean`,
+not `nh`, as the operator interface.
 
 ## Unified operational status
 

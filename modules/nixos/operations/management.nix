@@ -8,7 +8,11 @@ let
     name = "system";
     runtimeInputs = [
       pkgs.coreutils
+      pkgs.gawk
+      pkgs.git
       pkgs.gnugrep
+      pkgs.nh
+      pkgs.nix
       pkgs.systemd
       pkgs.util-linux
     ];

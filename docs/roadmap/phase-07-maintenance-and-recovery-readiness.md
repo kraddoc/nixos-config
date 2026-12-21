@@ -1,6 +1,6 @@
 # Phase 7 — Maintenance & Recovery Readiness
 
-**Status: Pending**
+**Status: In progress**
 
 **Goal:** Make routine system updates predictable, safe, and reversible, while ensuring the system can be recovered without relying on undocumented knowledge or fragile manual steps.
 
@@ -13,6 +13,7 @@
 - Document pre-update and post-update checks.
 - Verify NixOS generation rollback.
 - Ensure updates follow the feature-branch and pull-request workflow.
+- Integrate update, build, activation, generation inspection, rollback, and guarded cleanup into the `system` CLI. The implementation is in progress; merge, CI, and host runtime verification remain outstanding.
 
 ## 2. Container update management
 
