@@ -10,6 +10,7 @@ let
       pkgs.coreutils
       pkgs.gawk
       pkgs.git
+      pkgs.bash
       pkgs.jq
       pkgs.gnugrep
       pkgs.nh
