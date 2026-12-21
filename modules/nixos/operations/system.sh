@@ -12,18 +12,20 @@ usage() {
 Usage:
   system status
   system update
+  system update --lock-only
   system build
   system switch
   system generations
   system rollback [GENERATION]
   system clean [--apply]
 
-Updating inputs changes flake.lock only. Building and activation are separate;
-no command updates inputs implicitly.
+Updating inputs changes flake.lock only. The default update workflow validates
+and pushes a feature branch; building and activation remain separate.
 
 Commands:
   status                 Show failed units, storage, containers, backups, and journal usage
-  update                 Update flake inputs on a non-main Git branch
+  update                 Prepare and push a validated flake-input update branch
+  update --lock-only     Update flake inputs on an existing non-main Git branch
   build                  Build the checked-out irkalla configuration without activation
   switch                 Build and activate the checked-out irkalla configuration
   generations            List installed NixOS system generations
@@ -101,6 +103,119 @@ update_inputs() {
   echo "Input update completed. Review the resulting lockfile diff:"
   git -C "$SYSTEM_FLAKE_DIR" --no-pager diff -- flake.lock
 }
+
+update_workflow() {
+  require_flake
+  command -v git >/dev/null 2>&1 || fail "git is unavailable."
+  command -v nix >/dev/null 2>&1 || fail "nix is unavailable."
+
+  local branch status counts ahead behind remote_branch compare_branch
+  branch="$(git -C "$SYSTEM_FLAKE_DIR" branch --show-current)" ||
+    fail "cannot determine the current Git branch."
+  [[ "$branch" == main ]] ||
+    fail "system update starts from main; switch to main before running it. Use 'system update --lock-only' for the previous manual workflow."
+
+  status="$(git -C "$SYSTEM_FLAKE_DIR" status --porcelain --untracked-files=all)"
+  [[ -z "$status" ]] ||
+    fail "working tree is not clean. Commit or move all changes, including untracked files, before updating."
+
+  git -C "$SYSTEM_FLAKE_DIR" remote get-url origin >/dev/null 2>&1 ||
+    fail "Git remote 'origin' is not configured."
+  git -C "$SYSTEM_FLAKE_DIR" fetch origin +refs/heads/main:refs/remotes/origin/main ||
+    fail "could not fetch origin/main; no branch or lockfile changes were made."
+  git -C "$SYSTEM_FLAKE_DIR" show-ref --verify --quiet refs/remotes/origin/main ||
+    fail "origin/main was not found after fetching."
+
+  counts="$(git -C "$SYSTEM_FLAKE_DIR" rev-list --left-right --count main...origin/main)"
+  read -r ahead behind <<<"$counts"
+  [[ "$ahead" == 0 ]] ||
+    fail "local main contains commits not present on origin/main. Reconcile main manually before updating."
+  if [[ "$behind" != 0 ]]; then
+    echo "Fast-forwarding local main to origin/main..."
+    git -C "$SYSTEM_FLAKE_DIR" merge --ff-only origin/main ||
+      fail "could not fast-forward main safely."
+  fi
+
+  git -C "$SYSTEM_FLAKE_DIR" var GIT_AUTHOR_IDENT >/dev/null 2>&1 ||
+    fail "Git author identity is not configured."
+  git -C "$SYSTEM_FLAKE_DIR" var GIT_COMMITTER_IDENT >/dev/null 2>&1 ||
+    fail "Git committer identity is not configured."
+
+  branch="update/flake-inputs-$(date -u +%Y%m%d-%H%M%S)"
+  git check-ref-format --branch "$branch" >/dev/null ||
+    fail "generated branch name is invalid."
+  if git -C "$SYSTEM_FLAKE_DIR" show-ref --verify --quiet "refs/heads/$branch"; then
+    fail "local branch $branch already exists; refusing to overwrite it."
+  fi
+  remote_branch="$(git -C "$SYSTEM_FLAKE_DIR" ls-remote --heads origin "refs/heads/$branch")" ||
+    fail "could not check whether remote branch $branch already exists."
+  [[ -z "$remote_branch" ]] ||
+    fail "remote branch $branch already exists; refusing to overwrite it."
+
+  echo "Creating $branch from the updated origin/main..."
+  git -C "$SYSTEM_FLAKE_DIR" switch --create "$branch" origin/main ||
+    fail "could not create the update branch."
+
+  echo "Updating flake inputs..."
+  if ! (cd "$SYSTEM_FLAKE_DIR" && nix flake update); then
+    echo "Input update failed. The branch is preserved for inspection: $branch" >&2
+    return 1
+  fi
+
+  status="$(git -C "$SYSTEM_FLAKE_DIR" status --porcelain --untracked-files=all)"
+  if [[ -z "$status" ]]; then
+    echo "Flake inputs are already current; no commit or pull request is needed."
+    git -C "$SYSTEM_FLAKE_DIR" switch main
+    git -C "$SYSTEM_FLAKE_DIR" branch -D "$branch"
+    return 0
+  fi
+  if [[ "$(git -C "$SYSTEM_FLAKE_DIR" diff --name-only)" != "flake.lock" ]] ||
+    ! git -C "$SYSTEM_FLAKE_DIR" diff --cached --quiet ||
+    [[ -n "$(git -C "$SYSTEM_FLAKE_DIR" ls-files --others --exclude-standard)" ]]; then
+    echo "Unexpected changes were produced. Nothing was committed or pushed." >&2
+    echo "The branch is preserved for inspection: $branch" >&2
+    git -C "$SYSTEM_FLAKE_DIR" status --short >&2
+    return 1
+  fi
+
+  echo "Running the same generated-container checks used by CI..."
+  if ! (cd "$SYSTEM_FLAKE_DIR" && bash scripts/check-generated-container-units.sh); then
+    echo "Generated-container checks failed. The branch and lockfile are preserved: $branch" >&2
+    return 1
+  fi
+
+  echo "Running all flake checks (formatting, lint, evaluation, and host build)..."
+  if ! (cd "$SYSTEM_FLAKE_DIR" && nix flake check --print-build-logs); then
+    echo "Flake checks failed. The branch and lockfile are preserved: $branch" >&2
+    return 1
+  fi
+
+  git -C "$SYSTEM_FLAKE_DIR" diff --check ||
+    fail "whitespace validation failed; the branch is preserved: $branch"
+
+  echo
+  echo "Validated flake.lock update:"
+  git -C "$SYSTEM_FLAKE_DIR" --no-pager diff --stat -- flake.lock
+  git -C "$SYSTEM_FLAKE_DIR" --no-pager diff -- flake.lock
+
+  git -C "$SYSTEM_FLAKE_DIR" add -- flake.lock
+  git -C "$SYSTEM_FLAKE_DIR" commit -m "chore: update flake inputs" ||
+    fail "commit failed; the branch and staged changes are preserved: $branch"
+
+  echo "Pushing $branch to origin..."
+  if ! git -C "$SYSTEM_FLAKE_DIR" push --set-upstream origin "$branch"; then
+    echo "Push failed. The validated commit remains local on branch $branch." >&2
+    return 1
+  fi
+
+  compare_branch="${branch//\//%2F}"
+  echo
+  echo "Update branch pushed successfully."
+  echo "Open a pull request for review:"
+  printf 'https://github.com/kraddoc/nixos-config/compare/main...%s?expand=1\n' "$compare_branch"
+  echo "No pull request was created or merged, and the running system was not changed."
+}
+
 build_system() {
   require_flake
   [[ -x "$NIXOS_REBUILD" ]] || fail "nixos-rebuild is unavailable at $NIXOS_REBUILD."
@@ -189,7 +304,14 @@ case "$command_name" in
     section "BACKUPS"; backup status
     section "JOURNAL"; journalctl --disk-usage --no-pager
     ;;
-  update) [[ "$#" -eq 1 ]] || { usage >&2; exit 2; }; update_inputs ;;
+  update)
+    shift
+    case "${1:-}" in
+      "") [[ "$#" -eq 0 ]] || { usage >&2; exit 2; }; update_workflow ;;
+      --lock-only) [[ "$#" -eq 1 ]] || { usage >&2; exit 2; }; update_inputs ;;
+      *) usage >&2; exit 2 ;;
+    esac
+    ;;
   build) [[ "$#" -eq 1 ]] || { usage >&2; exit 2; }; build_system ;;
   switch) [[ "$#" -eq 1 ]] || { usage >&2; exit 2; }; switch_system ;;
   generations|list-generations) [[ "$#" -eq 1 ]] || { usage >&2; exit 2; }; run_root generations; show_generations ;;

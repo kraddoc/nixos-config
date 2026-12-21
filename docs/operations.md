@@ -200,6 +200,7 @@ The **system** CLI manages the checked-out NixOS configuration for host
 
 ```sh
 system update
+system update --lock-only
 system build
 system switch
 system generations
@@ -209,9 +210,28 @@ system clean
 system clean --apply
 ```
 
-- **update** runs `nix flake update` in the configured repository. It requires
-  a Git feature branch (not `main`) and a clean `flake.lock`. It changes
-  `flake.lock` only; it does not build or activate the system.
+- **update** runs the complete flake-input proposal workflow. It requires the
+  configured repository to be on a clean local `main` branch, including no
+  untracked files, and requires an `origin` remote plus normal Git fetch/push
+  authentication. It fetches `origin/main`, refuses local commits that are
+  not on the remote, and fast-forwards local `main` when it is simply behind.
+  It creates a unique `update/flake-inputs-YYYYMMDD-HHMMSS` branch from
+  `origin/main`, runs `nix flake update`, and verifies that the only change
+  is `flake.lock`. It then runs the same generated-container unit check used
+  by CI, followed by `nix flake check --print-build-logs` (formatting,
+  Statix, Deadnix, and the Irkalla system build). After successful validation,
+  it displays the lockfile diff, commits it, and pushes the branch using
+  ordinary Git. The command prints a GitHub compare URL to open a pull request
+  in the browser. It does not use or require the GitHub CLI, create a pull
+  request through an API, merge anything, or activate the configuration.
+- **update --lock-only** retains the previous manual behavior: run
+  `nix flake update` on an existing non-`main` branch after checking that
+  `flake.lock` has no staged or unstaged changes. It does not validate,
+  commit, or push.
+- If input updating or validation fails, the new branch and its changes are
+  preserved for inspection; the command does not silently discard work. If
+  pushing fails, the validated commit remains local. If there are no lockfile
+  changes, the empty branch is removed and no PR is proposed.
 - **build** builds `nixosConfigurations.irkalla` from the current checkout
   without activation.
 - **switch** builds and activates that same checkout. It never updates flake
@@ -238,11 +258,13 @@ system clean --apply
   `result` links and direnv environments. Do not treat cleanup as a substitute
   for a verified backup.
 
-Flake updates should follow the repository review workflow: create a feature
-branch, run `system update`, review `flake.lock`, run formatting, linting,
-evaluation and build checks, open and merge a pull request, then run
-`system switch` on Irkalla. Verify the resulting generation and service
-health after activation. CI never runs update, switch, rollback, or cleanup.
+The update workflow uses the Git remote's configured authentication mechanism
+(SSH keys or a credential helper); no GitHub token or `gh` installation is
+needed. The pull request is opened and reviewed through GitHub's web interface.
+After it is merged, update the local checkout and use `system switch` as a
+separate, deliberate activation step. Verify the resulting generation and
+service health after activation. CI never runs update, switch, rollback, or
+cleanup.
 
 The previous Home Manager setting scheduled a user-level `nh clean user`
 operation with `--keep-since 4d --keep 5`; it cleaned the user's profiles,
