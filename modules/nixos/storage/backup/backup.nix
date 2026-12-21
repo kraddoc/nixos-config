@@ -69,6 +69,43 @@ let
     export RUSTIC_PASSWORD_FILE="$credentials/rustic-password"
     export RUSTIC_CACHE_DIR="/var/cache/rustic"
 
+    check_filen_storage() {
+      local quota_json total used free used_percent warning_bytes
+
+      # Query Filen's account quota through rclone's native Filen backend.
+      # This is informational only: an unavailable quota endpoint must not
+      # turn an otherwise successful backup into a failure.
+      if ! quota_json="$("${pkgs.rclone}/bin/rclone" about filen: --json 2>/dev/null)"; then
+        echo "WARNING: Could not query Filen storage usage; backup completed without a quota check." >&2
+        return 0
+      fi
+
+      if ! printf '%s\\n' "$quota_json" | "${pkgs.jq}/bin/jq" -e '
+        (.total | type == "number" and . > 0)
+        and (.used | type == "number" and . >= 0)
+        and (.free | type == "number" and . >= 0)
+      ' >/dev/null 2>&1; then
+        echo "WARNING: Filen returned an unrecognized storage-usage response; backup completed without a quota check." >&2
+        return 0
+      fi
+
+      read -r total used free < <(
+        printf '%s\\n' "$quota_json" | "${pkgs.jq}/bin/jq" -r '[.total, .used, .free] | @tsv'
+      )
+      used_percent=$((used * 100 / total))
+      warning_bytes=$((5 * 1024 * 1024 * 1024))
+
+      printf 'Filen storage: %s used / %s total (%s%%); %s free.\\n' \\
+        "$("${pkgs.coreutils}/bin/numfmt" --to=iec-i --suffix=B "$used")" \\
+        "$("${pkgs.coreutils}/bin/numfmt" --to=iec-i --suffix=B "$total")" \\
+        "$used_percent" \\
+        "$("${pkgs.coreutils}/bin/numfmt" --to=iec-i --suffix=B "$free")"
+
+      if (( used >= warning_bytes || used_percent >= 50 )); then
+        echo "WARNING: Filen storage usage has reached the warning threshold (at least 5 GiB used or 50% of quota used)." >&2
+      fi
+    }
+
     case "$mode" in
       init)
         ${pkgs.rustic}/bin/rustic -P backup init
@@ -126,6 +163,7 @@ let
           > "$staging/miniflux.sql"
 
         ${pkgs.rustic}/bin/rustic -P backup backup
+        check_filen_storage
         ;;
       *)
         echo "Unknown operation: $mode" >&2
