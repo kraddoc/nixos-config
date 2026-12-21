@@ -254,7 +254,8 @@ system clean --apply
   command runs from a temporary working directory so nh's `result` symlink
   does not pollute the repository. The package preview is shown before the
   activation step; the command never updates flake inputs implicitly and
-  requires privilege escalation.
+  is run as the normal user; nh performs the required privilege
+  escalation internally, so the system CLI must not re-execute itself as root.
 - **generations** lists generations in the root-owned NixOS system profile.
   The command uses the system CLI's sudo wrapper because Nix needs write access
   to the profile lock even for this listing operation. A profile generation

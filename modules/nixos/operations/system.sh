@@ -262,7 +262,6 @@ build_system() {
 }
 switch_system() {
   require_flake
-  run_root switch
   command -v nh >/dev/null 2>&1 || fail "nh is unavailable."
   [[ -e /run/current-system ]] || fail "/run/current-system is unavailable; cannot compare against the installed system."
 
