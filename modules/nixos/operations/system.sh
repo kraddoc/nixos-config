@@ -44,13 +44,14 @@ case "$command_name" in
   status)
     [[ "$#" -le 1 ]] || { usage >&2; exit 2; }
     if [[ "$EUID" -ne 0 ]]; then
-      if ! command -v sudo >/dev/null 2>&1; then
-        echo "system: sudo is unavailable; run this command as root or install sudo." >&2
+      # Use NixOS's setuid wrapper, not the unprivileged sudo binary in the Nix store.
+      sudo_wrapper=/run/wrappers/bin/sudo
+      if [[ ! -x "$sudo_wrapper" ]]; then
+        echo "system: NixOS sudo wrapper is unavailable; run this command as root or enable sudo." >&2
         exit 1
       fi
-      # Validate credentials interactively before restarting the command as root.
-      sudo -v
-      exec sudo -- "$0" status
+      "$sudo_wrapper" -v
+      exec "$sudo_wrapper" -- "$0" status
     fi
 
     export PATH="/run/current-system/sw/bin:$PATH"
