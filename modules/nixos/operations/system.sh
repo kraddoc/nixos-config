@@ -19,12 +19,13 @@ Usage:
   system rollback [GENERATION]
   system clean [--apply]
 
-Updating inputs changes flake.lock only. Building and activation are separate;
-no command updates inputs implicitly.
+Updating inputs changes flake.lock only. The default update workflow validates
+and pushes a feature branch; building and activation remain separate.
 
 Commands:
   status                 Show failed units, storage, containers, backups, and journal usage
-  update                 Prepare and push a validated flake-input update branch\n  update --lock-only     Update flake inputs on an existing non-main Git branch
+  update                 Prepare and push a validated flake-input update branch
+  update --lock-only     Update flake inputs on an existing non-main Git branch
   build                  Build the checked-out irkalla configuration without activation
   switch                 Build and activate the checked-out irkalla configuration
   generations            List installed NixOS system generations
