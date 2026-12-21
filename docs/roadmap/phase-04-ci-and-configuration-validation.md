@@ -11,7 +11,7 @@ The repository already provides:
 - nixfmt-tree as its flake formatter and in the development shell.
 - statix and deadnix in the development shell.
 - checks.nixos-irkalla, which exposes the Irkalla system toplevel derivation.
-- Local workflow documentation in [workflows](workflows.md).
+- Local workflow documentation in [workflows](../workflows.md).
 
 Before this phase, the formatter and static-analysis tools were not declared as flake checks, and no GitHub Actions workflow existed.
 
