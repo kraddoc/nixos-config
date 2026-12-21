@@ -91,7 +91,7 @@ let
         ${pkgs.rustic}/bin/rustic -P backup snapshots --all
         ;;
       status)
-        snapshot_json="$("${pkgs.rustic}/bin/rustic" -P backup snapshots --all --json)"
+        snapshot_json="$("${pkgs.rustic}/bin/rustic" -P backup snapshots --json)"
         summary="$(printf '%s\n' "$snapshot_json" | "${pkgs.jq}/bin/jq" -cs '
           [
             .[]

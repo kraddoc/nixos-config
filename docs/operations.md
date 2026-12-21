@@ -201,7 +201,8 @@ specialized service and backup commands:
 system status
 ```
 
-It reports failed systemd units, mount and capacity information for `/` and
+The command prompts for your sudo password when it needs elevated privileges;
+there is no need to prefix it with `sudo`. It reports failed systemd units, mount and capacity information for `/` and
 `/workspace`, the generated container manifest through `services status`,
 backup and repository state through `backup status`, and current journal
 usage. Use `services` and `backup` for their respective lifecycle and

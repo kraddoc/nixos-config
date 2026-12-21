@@ -44,7 +44,12 @@ case "$command_name" in
   status)
     [[ "$#" -le 1 ]] || { usage >&2; exit 2; }
     if [[ "$EUID" -ne 0 ]]; then
-      command -v sudo >/dev/null 2>&1 || { echo "system: sudo is required." >&2; exit 1; }
+      if ! command -v sudo >/dev/null 2>&1; then
+        echo "system: sudo is unavailable; run this command as root or install sudo." >&2
+        exit 1
+      fi
+      # Validate credentials interactively before restarting the command as root.
+      sudo -v
       exec sudo -- "$0" status
     fi
 
