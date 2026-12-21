@@ -36,7 +36,8 @@ See [system operations](../operations.md) for the procedures and safeguards.
 - Filen quota: 10 GB.
 - Latest usage estimate from the maintainer: approximately 20 KB.
 - Current capacity is not a concern. Existing retention remains unchanged: 7 daily, 4 weekly, and 3 monthly snapshots per host/label/path group.
-- Check usage manually during routine maintenance. Revisit retention or storage capacity only if growth makes it necessary; no quota-monitoring automation is warranted.
+- Each successful backup queries Filen quota usage and warns at 5 GiB used or 50% of quota consumed. The check is informational and does not block backups; query failures are also reported without failing the backup.
+- No continuous monitoring service or separate quota automation is needed. Revisit retention or storage capacity only if growth makes it necessary.
 
 See [backup and recovery](../backup-recovery.md).
 
