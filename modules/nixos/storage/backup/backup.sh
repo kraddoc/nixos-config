@@ -94,20 +94,20 @@ show_unit_result() {
 }
 
 show_repository_status() {
-  local cursor log summary capacity repository_size warnings free_percent state busy=0 unit
+  local cursor log summary capacity repository_size warnings free_percent state status_result busy=0 unit
   for unit in rustic-backup.service rustic-backup-prune.service rustic-backup-check.service rustic-backup-status.service; do
     if run_privileged systemctl is-active --quiet "$unit" 2>/dev/null; then
       busy=1
     fi
   done
   if (( busy )); then
-    echo "Repository:       Not queried (another Rustic operation is running)."
+    print_status warning "Storage" "Not queried (another Rustic operation is running)"
     return
   fi
 
   cursor="$(run_privileged journalctl -n 0 --show-cursor --no-pager 2>/dev/null | sed -n 's/^-- cursor: //p')"
   if [[ -z "$cursor" ]]; then
-    echo "Repository:       Status unavailable (could not establish journal cursor)."
+    print_status warning "Storage" "Status unavailable (journal cursor unavailable)"
     return
   fi
   status_result=0
@@ -206,7 +206,8 @@ show_status() {
   )"
 
   if [[ -z "$history" ]]; then
-    echo "No backup runs found in the system journal."
+    section "RECENT RUNS"
+    print_status warning "History" "No backup runs recorded"
   else
     mapfile -t runs <<< "$history"
     section "RECENT RUNS"
@@ -234,32 +235,31 @@ show_status() {
     done
 
     IFS=$'\t' read -r started_us finished_us result <<< "${runs[$first_index]}"
-    echo
-    printf 'Last run: %s\n' "$(format_timestamp "$started_us")"
+    section "LATEST BACKUP"
+    printf '  %-18s %s\n' "Started" "$(format_timestamp "$started_us")"
     case "$result" in
       SUCCESS)
         duration=$(((finished_us - started_us) / 1000000))
-        printf 'Result:   Successful — completed in %s.\n' "$(format_duration "$duration")"
+        print_status success "Result" "Completed in $(format_duration "$duration")"
         ;;
       FAILURE)
-        echo "Result:   FAILED — inspect the recent service log below."
-        echo
-        echo "Recent error details:"
-        run_privileged journalctl -u rustic-backup.service -n 20 -o cat --no-pager || true
+        print_status failure "Result" "Failed"
+        printf '  %sRecent error details:%s\n' "$DIM" "$RESET"
+        run_privileged journalctl -u rustic-backup.service -n 12 -o cat --no-pager || true
         ;;
       INCOMPLETE)
         if run_privileged systemctl is-active --quiet rustic-backup.service 2>/dev/null; then
-          echo "Result:   Running."
+          print_status warning "Result" "Currently running"
         else
-          echo "Result:   Did not complete; the run may have been interrupted."
-          echo
-          echo "Recent service log:"
-          run_privileged journalctl -u rustic-backup.service -n 20 -o cat --no-pager || true
+          print_status warning "Result" "Interrupted or incomplete"
+          printf '  %sRecent service log:%s\n' "$DIM" "$RESET"
+          run_privileged journalctl -u rustic-backup.service -n 12 -o cat --no-pager || true
         fi
         ;;
     esac
   fi
 
+  section "FRESHNESS"
   last_success_us=""
   for ((i = ${#runs[@]} - 1; i >= 0; i--)); do
     IFS=$'\t' read -r started_us finished_us result <<< "${runs[$i]}"
@@ -313,7 +313,6 @@ command="${1:-help}"
 case "$command" in
   now)
     journal_cursor=""
-    quota_report=""
     backup_result=0
     journal_cursor="$(run_privileged journalctl -n 0 --show-cursor --no-pager 2>/dev/null | sed -n 's/^-- cursor: //p')"
 
@@ -321,18 +320,6 @@ case "$command" in
       :
     else
       backup_result=$?
-    fi
-
-    if [[ -n "$journal_cursor" ]]; then
-      quota_report="$(
-        run_privileged journalctl -u rustic-backup.service --after-cursor="$journal_cursor" -o cat --no-pager 2>/dev/null |
-          grep -E '^(Filen capacity|Filen backup repository|NOTICE: Filen|WARNING: (Could not query Filen|Filen returned|Could not measure the Rustic)|CRITICAL: Filen|ERROR: Rustic backup)' || true
-      )"
-      if [[ -n "$quota_report" ]]; then
-        echo
-        echo "FILEN STORAGE"
-        printf '%s\n' "$quota_report"
-      fi
     fi
 
     if (( backup_result != 0 )); then
