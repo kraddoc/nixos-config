@@ -1,8 +1,8 @@
 { pkgs, ... }:
 
 {
-  # The upstream Vortex flake currently provides a development shell, not
-  # an installable application package. Use the supported Flathub build instead.
+  # Vortex is distributed to end users as a Flatpak; the upstream Nix flake
+  # currently defines a development shell rather than an application package.
   home.packages = with pkgs; [
     flatpak
   ];
