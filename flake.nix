@@ -27,6 +27,12 @@
       url = "github:Gerg-L/spicetify-nix";
       inputs.nixpkgs.follows = "nixpkgs";
     };
+    # Vortex's upstream flake packages the current Linux development/build path.
+    # It is kept in its own input so the application can be updated independently.
+    vortex = {
+      url = "github:Nexus-Mods/Vortex";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
     modern-glass = {
       url = "github:Demetter/ModernGlass";
       flake = false;
