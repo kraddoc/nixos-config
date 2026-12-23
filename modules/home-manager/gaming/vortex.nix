@@ -1,9 +1,9 @@
-{ inputs, ... }:
+{ pkgs, ... }:
 
 {
-  # The upstream Vortex flake exposes its Linux app as a Home Manager package.
-  # Keep it in the user profile: Vortex manages per-user game and mod state.
-  home.packages = [
-    inputs.vortex.packages.x86_64-linux.default
+  # The upstream Vortex flake currently provides a development shell, not
+  # an installable application package. Use the supported Flathub build instead.
+  home.packages = with pkgs; [
+    flatpak
   ];
 }
