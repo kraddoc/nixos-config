@@ -3,6 +3,19 @@
 let
   version = "1.32.0";
 
+  desktopFile = builtins.toFile "meitou-launcher.desktop" ''
+    [Desktop Entry]
+    Name=Meitou Launcher
+    Comment=Launcher and mod manager for Kenshi
+    Exec=meitou-launcher %U
+    TryExec=meitou-launcher
+    Icon=meitou-launcher
+    Terminal=false
+    Type=Application
+    Categories=Game;
+    StartupWMClass=MeitouLauncher
+  '';
+
   meitouLauncher = pkgs.appimageTools.wrapType2 (finalAttrs: {
     pname = "meitou-launcher";
     inherit version;
@@ -19,20 +32,8 @@ let
       install -Dm444 ${finalAttrs.contents}/.DirIcon \
         $out/share/icons/hicolor/64x64/apps/meitou-launcher.png
 
-      install -d $out/share/applications
-      cat > $out/share/applications/meitou-launcher.desktop <<'EOF'
-[Desktop Entry]
-Name=Meitou Launcher
-Comment=Launcher and mod manager for Kenshi
-Exec=meitou-launcher %U
-TryExec=meitou-launcher
-Icon=meitou-launcher
-Terminal=false
-Type=Application
-Categories=Game;
-StartupWMClass=MeitouLauncher
-EOF
-      chmod 444 $out/share/applications/meitou-launcher.desktop
+      install -Dm444 ${desktopFile} \
+        $out/share/applications/meitou-launcher.desktop
     '';
 
     meta = {
