@@ -28,6 +28,10 @@ let
     # The AppImage is wrapped in the Nix store, so the upstream APPIMAGE-based
     # self-updater and self-managed desktop integration are not used. Updates
     # are made by bumping this version and its hash in the Nix expression.
+    extraPkgs = pkgs: [
+      pkgs.icu
+    ];
+
     extraInstallCommands = ''
       install -Dm444 ${finalAttrs.contents}/.DirIcon \
         $out/share/icons/hicolor/64x64/apps/meitou-launcher.png
