@@ -87,7 +87,7 @@ flake.nix
 │               ├── media/default.nix
 │               │   └── mpv.nix, gimp.nix, spotify.nix
 │               │       misc.nix, photocraft.nix
-│               ├── gaming/default.nix ── prism.nix, proton.nix
+│               ├── gaming/default.nix ── meitou.nix, prism.nix, proton.nix
 │               └── development/default.nix
 │                   └── godot.nix, dotnet.nix, zed.nix, codex.nix
 ├── flake/parts/checks.nix
