@@ -29,7 +29,7 @@ This guide distinguishes patterns visible in the active configuration from the m
 
 - Declare system packages through NixOS `environment.systemPackages` or the relevant NixOS program module.
 - Declare user applications through Home Manager program modules or `home.packages`.
-- Reuse nixpkgs packages where possible. Current customizations use inline `override` for Prism Launcher and mpv, and `mkDerivation`/fetch logic for Zapret.
+- Reuse nixpkgs packages where possible. Current customizations use inline `override` for Prism Launcher and mpv, `mkDerivation`/fetch logic for Zapret, and `appimageTools.wrapType2` for the prebuilt Meitou Launcher AppImage. The Meitou package pins an upstream release and hash; update it by bumping both rather than compiling from source.
 - There is no overlay convention in the current repository; do not invent one for a one-off change.
 - `nixpkgs.config.allowUnfree = true` is currently set system-wide.
 
