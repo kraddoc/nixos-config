@@ -40,7 +40,9 @@ EOF
       homepage = "https://github.com/VlcekM/MeitouClient";
       mainProgram = "meitou-launcher";
       platforms = [ "x86_64-linux" ];
-      sourceProvenance = with lib.sourceTypes; [ binaryNativeCode ];
+      sourceProvenance = with lib.sourceTypes; [
+        binaryNativeCode
+      ];
     };
   });
 in
