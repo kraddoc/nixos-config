@@ -1,12 +1,13 @@
-{ lib
-, stdenvNoCC
-, fetchurl
-, autoPatchelfHook
-, makeWrapper
-, nodejs
-, stdenv
-, zlib
-, openssl
+{
+  lib,
+  stdenvNoCC,
+  fetchurl,
+  autoPatchelfHook,
+  makeWrapper,
+  nodejs,
+  stdenv,
+  zlib,
+  openssl,
 }:
 
 let
