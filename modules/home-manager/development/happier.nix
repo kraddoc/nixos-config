@@ -11,7 +11,10 @@ in
   systemd.user.services.happier-daemon = {
     Unit = {
       Description = "Happier local coding-agent session daemon";
-      ConditionPathExists = "%h/.happier/access.key";
+      ConditionPathExistsGlob = [
+        "%h/.happier/servers/*/access.key"
+        "%h/.happier/access.key"
+      ];
     };
 
     Service = {

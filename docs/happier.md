@@ -59,7 +59,7 @@ systemctl --user status happier-daemon.service
 journalctl --user -u happier-daemon.service -f
 ```
 
-The service runs as the normal user, uses the pinned CLI, restarts on failure, and receives SIGTERM during shutdown. Its start condition requires the local Happier access-key file. It has no public listening port; Happier's local control endpoint is loopback-only and outbound relay connections are initiated by the daemon.
+The service runs as the normal user, uses the pinned CLI, restarts on failure, and receives SIGTERM during shutdown. Its start condition requires a local Happier access-key file under the selected server profile (normally `~/.happier/servers/cloud/access.key`; the legacy `~/.happier/access.key` location is also accepted). It has no public listening port; Happier's local control endpoint is loopback-only and outbound relay connections are initiated by the daemon.
 
 Manage it with:
 
