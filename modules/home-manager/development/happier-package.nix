@@ -33,6 +33,11 @@ stdenvNoCC.mkDerivation {
     openssl
   ];
 
+  # The upstream archive includes optional musl builds alongside the glibc
+  # binaries. They are not used on NixOS; allow their musl SONAME to remain
+  # unresolved while autoPatchelf patches the native glibc dependencies.
+  autoPatchelfIgnoreMissingDeps = [ "libc.musl-x86_64.so.1" ];
+
   dontBuild = true;
   dontStrip = true;
 
