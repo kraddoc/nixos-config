@@ -89,7 +89,7 @@ flake.nix
 │               │       misc.nix, photocraft.nix
 │               ├── gaming/default.nix ── meitou.nix, prism.nix, proton.nix
 │               └── development/default.nix
-│                   └── godot.nix, dotnet.nix, zed.nix, codex.nix
+│                   └── godot.nix, dotnet.nix, zed.nix, codex.nix, chatgpt.nix
 ├── flake/parts/checks.nix
 └── flake/parts/devshell.nix
 ```
