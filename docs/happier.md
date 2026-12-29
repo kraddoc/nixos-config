@@ -51,13 +51,15 @@ Happier's server account and the coding agent's provider authentication are sepa
 
 The Home Manager unit is intentionally installed but not enabled automatically. This avoids starting an unauthenticated daemon during login and leaves the decision to the user.
 
-After completing Happier authentication:
+After completing Happier authentication, start the unit manually:
 
 ```sh
-systemctl --user enable --now happier-daemon.service
+systemctl --user start happier-daemon.service
 systemctl --user status happier-daemon.service
 journalctl --user -u happier-daemon.service -f
 ```
+
+The unit is deliberately not enabled for automatic login startup. It runs only after you explicitly start it, and stops with your user session.
 
 The service runs as the normal user, uses the pinned CLI, restarts on failure, and receives SIGTERM during shutdown. Its start condition requires a local Happier access-key file under the selected server profile (normally `~/.happier/servers/cloud/access.key`; the legacy `~/.happier/access.key` location is also accepted). It has no public listening port; Happier's local control endpoint is loopback-only and outbound relay connections are initiated by the daemon.
 
@@ -67,7 +69,6 @@ Manage it with:
 systemctl --user start happier-daemon.service
 systemctl --user stop happier-daemon.service
 systemctl --user restart happier-daemon.service
-systemctl --user disable happier-daemon.service
 happier daemon status
 happier daemon list
 happier daemon logs
