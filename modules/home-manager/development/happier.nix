@@ -23,7 +23,7 @@ in
       Restart = "on-failure";
       RestartSec = "5s";
       TimeoutStopSec = "30s";
-      KillMode = "mixed";
+      KillMode = "control-group";
       NoNewPrivileges = true;
       PrivateTmp = true;
       Environment = "PATH=${config.home.profileDirectory}/bin:/run/current-system/sw/bin";

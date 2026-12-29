@@ -90,7 +90,7 @@ Happier's Codex App Server shared-control path works for sessions started throug
 ## Troubleshooting
 
 - **CLI not found:** open a new shell after Home Manager activation and check `command -v happier`.
-- **Daemon does not start:** check that `~/.happier/access.key` exists, then inspect `systemctl --user status happier-daemon.service` and the user journal.
+- **Daemon does not start:** check that an access key exists under `~/.happier/servers/<server-id>/access.key` (normally `servers/cloud/access.key`), or at the legacy `~/.happier/access.key` path; then inspect `systemctl --user status happier-daemon.service` and the user journal.
 - **Machine appears offline:** verify the user service is active and the workstation has outbound network access to the configured relay.
 - **Codex is not detected:** run `command -v codex`, `codex --version`, and `codex login`; check that the user service inherits the Home Manager profile in its PATH.
 - **App Server launch fails:** verify Codex CLI is version 0.131.0 or newer. Happier does not silently fall back from its default App Server backend; ACP/MCP are explicit alternative backends.
