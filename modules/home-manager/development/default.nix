@@ -6,6 +6,7 @@ _:
     ./dotnet.nix
     ./zed.nix
     ./codex.nix
+    ./chatgpt.nix
     ./nixd.nix
   ];
 }
