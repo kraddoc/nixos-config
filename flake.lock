@@ -154,7 +154,8 @@
         "nixpkgs": "nixpkgs",
         "nvf": "nvf",
         "sops-nix": "sops-nix",
-        "spicetify-nix": "spicetify-nix"
+        "spicetify-nix": "spicetify-nix",
+        "nixpkgs-godot": "nixpkgs-godot"
       }
     },
     "sops-nix": {
@@ -210,6 +211,22 @@
       "original": {
         "owner": "nix-systems",
         "repo": "default",
+        "type": "github"
+      }
+    },
+    "nixpkgs-godot": {
+      "locked": {
+        "lastModified": 1798528761,
+        "narHash": "sha256-BKoGfNPP4WsCehbAcb0mIE0foxu1G6RZtR1OHC07/BM=",
+        "owner": "NixOS",
+        "repo": "nixpkgs",
+        "rev": "a37d11c7d86fc89193913718932f77b67a045f25",
+        "type": "github"
+      },
+      "original": {
+        "owner": "NixOS",
+        "ref": "staging",
+        "repo": "nixpkgs",
         "type": "github"
       }
     }
