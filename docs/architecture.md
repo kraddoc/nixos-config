@@ -73,7 +73,7 @@ flake.nix
 │               │           history.nix, plugins.nix
 │               ├── terminal/default.nix ── ghostty.nix
 │               ├── web/default.nix
-│               │   ├── messengers/default.nix ── telegram.nix
+│               │   ├── messengers/default.nix ── telegram.nix, vesktop.nix
 │               │   ├── qbittorrent/default.nix
 │               │   │   └── package.nix, autostart.nix
 │               │   │       categories.nix, config.nix
